@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FiArrowLeft, FiSave, FiSearch } from 'react-icons/fi';
+import { FiArrowLeft, FiBookOpen, FiSave, FiSearch, FiUser } from 'react-icons/fi';
 import { getAcademicYears, getStudentById } from '../../api/studentService';
 import { getStudents, type StudentsResponse } from '../../api/studentApi';
 import {
@@ -11,10 +11,21 @@ import {
   type StudentMarksResponse,
 } from '../../api/studentMarksApi';
 import Button from '../../components/common/Button';
-import PageHeader from '../../components/common/PageHeader';
+import { FormField, SelectMenu } from '../../components/form';
+import {
+  Card,
+  CellMain,
+  EmptyState,
+  Page,
+  PageHeader,
+  RecordsHeader,
+  Skeleton,
+  StatCard,
+  StatGrid,
+  Tag,
+} from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
-import '../../styles/Marks/AddStudentMarks.css';
 
 const PASS_MARKS = 35;
 const MAX_MARKS = 100;
@@ -121,8 +132,7 @@ export default function AddStudentMarksPage() {
     try {
       const profile = await getStudentById(studentId);
       const academic = profile?.academicDetails;
-      const studentAcademicId =
-        profile?.studentAcademicId ?? academic?.studentAcademicId ?? null;
+      const studentAcademicId = profile?.studentAcademicId ?? academic?.studentAcademicId ?? null;
       if (!studentAcademicId) {
         toast('No active academic record found for this student.', 'error');
         return;
@@ -249,224 +259,221 @@ export default function AddStudentMarksPage() {
     nav('/marks');
   };
 
+  const studentMenuOptions = studentOptions.map((option) => ({ value: String(option.value), label: option.label }));
+  const resultTone = (result: string | null | undefined) => (result === 'PASS' ? 'green' : 'red');
+  const finalResult = saved?.overallResult ?? parsed.overallResult;
+  const initials =
+    (selectedStudent?.studentName ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?';
+  const showSheet = !!selectedStudent && !loadingSubjects && subjects.length > 0;
+
   return (
-    <div className="marksPage">
+    <Page>
       <PageHeader
-        title="Add Student Marks"
-        subtitle="Enter annual marks for a single student"
+        eyebrow="Student marks"
+        title="Enter marks for one student"
+        subtitle="Find the student, fill in each subject, then save."
         actions={
-          <Button variant="outline" size="sm" onClick={handleCancel}>
-            <FiArrowLeft /> Back
+          <Button variant="secondary" onClick={handleCancel}>
+            <FiArrowLeft /> Back to class sheet
           </Button>
         }
       />
 
-      <div className="marksCard">
-        <div className="marksSection">
-          <h3 className="marksSectionTitle">Academic Year</h3>
-          <select
-            className="select"
-            value={academicYearId}
-            onChange={(e) => {
-              setAcademicYearId(e.target.value);
-              setStudentOptions([]);
-              setSelectedStudent(null);
-              setSubjects([]);
-              setMarks({});
-              setSaved(null);
-            }}
-          >
-            {academicYears.length === 0 && <option value="">No academic years available</option>}
-            {academicYears.map((y) => (
-              <option key={y.value} value={y.value}>
-                {y.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="marksSection">
-          <h3 className="marksSectionTitle">Student</h3>
-          <div className="studentSearchRow">
-            <input
-              className="input"
-              placeholder="Search by name or aadhaar..."
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSearchStudents();
+      <Card title="Find the student" subtitle="Pick the academic year, then search by name or Aadhaar.">
+        <div className="ui-marksPicker">
+          <FormField inputId="marks-one-year" label="Academic year">
+            <SelectMenu
+              inputId="marks-one-year"
+              value={academicYearId}
+              options={academicYears}
+              placeholder={academicYears.length ? 'Select year' : 'No academic years'}
+              onChange={(value) => {
+                setAcademicYearId(value);
+                setStudentOptions([]);
+                setSelectedStudent(null);
+                setSubjects([]);
+                setMarks({});
+                setSaved(null);
               }}
             />
-            <Button variant="primary" size="sm" onClick={handleSearchStudents} loading={searching}>
-              <FiSearch /> Search
-            </Button>
-          </div>
-          {studentOptions.length > 0 && (
-            <div className="studentSelectWrap">
-              <select
-                className="select"
-                defaultValue=""
-                onChange={(e) => {
-                  const id = Number(e.target.value);
-                  if (id) handleSelectStudent(id);
+          </FormField>
+          <FormField inputId="marks-one-search" label="Name or Aadhaar">
+            <div className="ui-inputGroup">
+              <input
+                id="marks-one-search"
+                className="ui-input"
+                placeholder="e.g. Kundana"
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') handleSearchStudents();
                 }}
+              />
+              <button
+                type="button"
+                className="ui-inputAddon"
+                onClick={handleSearchStudents}
+                disabled={searching}
+                aria-label="Search students"
               >
-                <option value="" disabled>
-                  Select a student...
-                </option>
-                {studentOptions.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
+                {searching ? <span className="ui-spinner" aria-hidden="true" /> : <FiSearch />}
+              </button>
             </div>
-          )}
+          </FormField>
+          <FormField inputId="marks-one-student" label="Student">
+            <SelectMenu
+              inputId="marks-one-student"
+              value={selectedStudent ? String(selectedStudent.studentId) : ''}
+              options={studentMenuOptions}
+              onChange={(value) => handleSelectStudent(Number(value))}
+              disabled={studentOptions.length === 0}
+              placeholder={studentOptions.length ? `Choose from ${studentOptions.length} found` : 'Search first'}
+            />
+          </FormField>
         </div>
+      </Card>
 
-        {selectedStudent && (
-          <div className="marksSection">
-            <h3 className="marksSectionTitle">Student Information</h3>
-            <div className="studentInfoBox">
-              <div className="studentInfoGrid">
-                <div className="studentInfoItem">
-                  <span className="studentInfoLabel">Name</span>
-                  <span className="studentInfoValue">{selectedStudent.studentName}</span>
-                </div>
-                <div className="studentInfoItem">
-                  <span className="studentInfoLabel">Roll Number</span>
-                  <span className="studentInfoValue">{selectedStudent.rollNumber || '-'}</span>
-                </div>
-                <div className="studentInfoItem">
-                  <span className="studentInfoLabel">Class</span>
-                  <span className="studentInfoValue">{selectedStudent.className || '-'}</span>
-                </div>
-                <div className="studentInfoItem">
-                  <span className="studentInfoLabel">School</span>
-                  <span className="studentInfoValue">{selectedStudent.schoolName || '-'}</span>
-                </div>
-                <div className="studentInfoItem">
-                  <span className="studentInfoLabel">Academic Year</span>
-                  <span className="studentInfoValue">{selectedStudent.academicYearName || '-'}</span>
-                </div>
-                <div className="studentInfoItem">
-                  <span className="studentInfoLabel">Student Academic ID</span>
-                  <span className="studentInfoValue">{selectedStudent.studentAcademicId}</span>
-                </div>
+      {!selectedStudent && !loadingSubjects ? (
+        <section className="ui-card">
+          <EmptyState
+            icon={<FiUser />}
+            title="No student selected"
+            text="Search for a student above to see their subjects and enter marks."
+          />
+        </section>
+      ) : null}
+
+      {loadingSubjects ? (
+        <section className="ui-card" aria-busy="true">
+          <div className="ui-cardBody" style={{ display: 'grid', gap: 12 }}>
+            <Skeleton width={220} height={20} />
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} height={36} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {selectedStudent && !loadingSubjects ? (
+        <section className="ui-card">
+          <div className="ui-cardBody" style={{ display: 'grid', gap: 20 }}>
+            <div className="ui-profileHead">
+              <div className="ui-photoPreview" aria-hidden="true">
+                <span className="ui-photoInitials">{initials}</span>
+              </div>
+              <div>
+                <strong>{selectedStudent.studentName}</strong>
+                <span>
+                  {[
+                    selectedStudent.className ? `Class ${selectedStudent.className}` : null,
+                    selectedStudent.schoolName,
+                    selectedStudent.rollNumber ? `Roll ${selectedStudent.rollNumber}` : null,
+                    selectedStudent.academicYearName,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || '—'}
+                </span>
               </div>
             </div>
-          </div>
-        )}
 
-        {selectedStudent && (
-          <div className="marksSection">
-            <h3 className="marksSectionTitle">Annual Marks</h3>
-            {loadingSubjects ? (
-              <div className="marksLoading">Loading subjects...</div>
-            ) : subjects.length === 0 ? (
-              <div className="marksLoading">No subjects configured for this class.</div>
+            {subjects.length === 0 ? (
+              <EmptyState
+                icon={<FiBookOpen />}
+                title="No subjects for this class"
+                text="Add subjects to the class under Master data → Course subjects, then come back."
+              />
             ) : (
-              <div className="tableWrap">
-                <table className="table marksTable">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '40px' }}>S.No</th>
-                      <th>Subject</th>
-                      <th style={{ width: '140px' }}>Code</th>
-                      <th style={{ width: '140px' }}>Marks</th>
-                      <th style={{ width: '120px' }}>Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {parsed.rows.map((row, index) => {
-                      const previewResult =
-                        row.value !== null ? (row.value >= PASS_MARKS ? 'PASS' : 'FAIL') : null;
-                      return (
-                        <tr key={row.subject.courseSubjectId}>
-                          <td>{index + 1}</td>
-                          <td>{row.subject.subjectName || '-'}</td>
-                          <td>
-                            <span className="badge">{row.subject.subjectCode || '-'}</span>
-                          </td>
-                          <td>
-                            <input
-                              type="number"
-                              min={0}
-                              max={MAX_MARKS}
-                              step="0.01"
-                              className={`input marksInput ${row.valid || marks[String(row.subject.courseSubjectId)] === '' ? '' : 'marksInputError'}`}
-                              value={marks[String(row.subject.courseSubjectId)] ?? ''}
-                              onChange={(e) => handleMarksChange(row.subject.courseSubjectId, e.target.value)}
-                            />
-                          </td>
-                          <td>
-                            {previewResult ? (
-                              <span className={`badge ${previewResult === 'PASS' ? 'success' : 'inactive'}`}>
-                                {previewResult}
-                              </span>
-                            ) : (
-                              <span className="marksResultPlaceholder">-</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <StatGrid label="Marks summary">
+                <StatCard label="Total" value={`${parsed.total} / ${parsed.maxTotal}`} />
+                <StatCard
+                  label="Percentage"
+                  value={parsed.percentage !== null ? `${parsed.percentage.toFixed(1)}%` : '—'}
+                />
+                <StatCard label="Subjects entered" value={`${parsed.count} / ${subjects.length}`} tone="earth" />
+                <StatCard
+                  label="Result"
+                  tone="earth"
+                  value={finalResult ? <Tag tone={resultTone(finalResult)}>{finalResult}</Tag> : '—'}
+                  note={finalResult ? undefined : 'Shown once every subject has marks'}
+                />
+              </StatGrid>
             )}
           </div>
-        )}
+        </section>
+      ) : null}
 
-        {selectedStudent && subjects.length > 0 && (
-          <div className="marksSection">
-            <h3 className="marksSectionTitle">Summary</h3>
-            <div className="summaryBox">
-              <div className="summaryItem">
-                <span className="summaryLabel">Total</span>
-                <span className="summaryValue">{parsed.total}</span>
-              </div>
-              <div className="summaryItem">
-                <span className="summaryLabel">Max Total</span>
-                <span className="summaryValue">{parsed.maxTotal}</span>
-              </div>
-              <div className="summaryItem">
-                <span className="summaryLabel">Percentage</span>
-                <span className="summaryValue">
-                  {parsed.percentage !== null ? `${parsed.percentage.toFixed(2)}%` : '-'}
-                </span>
-              </div>
-              <div className="summaryItem">
-                <span className="summaryLabel">Result</span>
-                <span className="summaryValue">
-                  {saved?.overallResult ? (
-                    <span className={`badge ${saved.overallResult === 'PASS' ? 'success' : 'inactive'}`}>
-                      {saved.overallResult}
-                    </span>
-                  ) : parsed.overallResult ? (
-                    <span className={`badge ${parsed.overallResult === 'PASS' ? 'success' : 'inactive'}`}>
-                      {parsed.overallResult}
-                    </span>
-                  ) : (
-                    <span className="marksResultPlaceholder">-</span>
-                  )}
-                </span>
-              </div>
-            </div>
+      {showSheet ? (
+        <section className="ui-card">
+          <RecordsHeader title="Annual marks" count={subjects.length} />
+          <div className="ui-tableScroll">
+            <table className="ui-table isCompact">
+              <thead>
+                <tr>
+                  <th style={{ width: 56 }}>#</th>
+                  <th>Subject</th>
+                  <th style={{ width: 120 }}>Marks /{MAX_MARKS}</th>
+                  <th style={{ width: 96 }}>Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parsed.rows.map((row, index) => {
+                  const raw = marks[String(row.subject.courseSubjectId)] ?? '';
+                  const invalid = raw !== '' && !row.valid;
+                  const failing = row.valid && row.value !== null && row.value < PASS_MARKS;
+                  const preview = row.valid && row.value !== null ? (failing ? 'FAIL' : 'PASS') : null;
+                  return (
+                    <tr key={row.subject.courseSubjectId}>
+                      <td className="ui-num">{index + 1}</td>
+                      <td>
+                        <CellMain title={row.subject.subjectName || '—'} sub={row.subject.subjectCode || undefined} />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          max={MAX_MARKS}
+                          step="0.01"
+                          className={`ui-input ui-marksInput${invalid ? ' isInvalid' : ''}${failing ? ' isFailing' : ''}`}
+                          value={raw}
+                          placeholder="—"
+                          aria-label={`Marks for ${row.subject.subjectName || 'subject'}`}
+                          aria-invalid={invalid || undefined}
+                          onChange={(event) => handleMarksChange(row.subject.courseSubjectId, event.target.value)}
+                        />
+                      </td>
+                      <td>{preview ? <Tag tone={resultTone(preview)}>{preview}</Tag> : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        )}
+        </section>
+      ) : null}
 
-        {selectedStudent && subjects.length > 0 && (
-          <div className="marksActions">
-            <Button variant="outline" onClick={handleCancel} disabled={saving}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={handleSave} loading={saving}>
-              <FiSave /> Save Marks
-            </Button>
+      {showSheet ? (
+        <div className="ui-saveBar" role="region" aria-label="Save marks">
+          <div className="ui-saveBarText">
+            <b>{saved ? 'Marks saved' : 'Not saved yet'}</b>
+            <span>
+              Enter 0–{MAX_MARKS} for every subject. Below {PASS_MARKS} counts as a fail.
+            </span>
           </div>
-        )}
-      </div>
-    </div>
+          <Button variant="ghost" onClick={handleCancel} disabled={saving}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave} loading={saving}>
+            <FiSave /> Save marks
+          </Button>
+        </div>
+      ) : null}
+    </Page>
   );
 }

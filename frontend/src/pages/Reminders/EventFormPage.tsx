@@ -1,15 +1,25 @@
-import { type ComponentProps, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import axios from 'axios';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { FiArrowLeft, FiArrowRight, FiCheck } from 'react-icons/fi';
+import { LuCalendarDays, LuImage, LuMapPin } from 'react-icons/lu';
 import Button from '../../components/common/Button';
+import {
+  FormField,
+  FormSection,
+  FormShell,
+  MultiSelectMenu,
+  Stepper,
+  inputClass,
+  type FieldState,
+} from '../../components/form';
+import { PhotoPicker } from '../../components/form/PhotoPicker';
+import { Tag } from '../../components/ui';
 import { getDistricts, getMandals, getSchools, getStates, getVillages } from '../../api/locationApi';
 import { getClasses } from '../../api/masterApi';
 import { createReminder, getReminderById, updateReminder, type ReminderDto } from '../../api/remindersApi';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
-import '../../styles/Reminders/EventFormPage.css';
-import { HiOutlineXMark } from 'react-icons/hi2';
-import { LuImage, LuUpload } from 'react-icons/lu';
 
 interface EventFormState {
   title: string;
@@ -58,25 +68,28 @@ const init: EventFormState = {
 };
 
 const steps = [
-  { key: 'event', label: 'Event Details' },
-  { key: 'location', label: 'Location' },
+  { key: 'event', label: 'Event details' },
+  { key: 'location', label: 'Who is invited' },
 ] as const;
 
-type EventFormStep = typeof steps[number]['key'];
+type EventFormStep = (typeof steps)[number]['key'];
 
-const eventRequiredFields: (keyof EventFormState)[] = [
-  'title', 'eventDate', 'venue',
-];
+const eventRequiredFields: (keyof EventFormState)[] = ['title', 'eventDate', 'venue'];
 
-const locationRequiredFields: (keyof EventFormState)[] = [
-  'stIdCsv',
-];
+const locationRequiredFields: (keyof EventFormState)[] = ['stIdCsv'];
 
 const requiredFieldLabels: Partial<Record<keyof EventFormState, string>> = {
   title: 'Event Name',
   eventDate: 'Event Date',
   venue: 'Venue',
   stIdCsv: 'State',
+};
+
+const requiredMessages: Partial<Record<keyof EventFormState, string>> = {
+  title: 'Enter the event name.',
+  eventDate: 'Choose the event date.',
+  venue: 'Enter the venue.',
+  stIdCsv: 'Choose at least one state.',
 };
 
 const formatEventStatus = (status?: boolean | null) => {
@@ -97,13 +110,17 @@ const formatDateTime = (value?: string | null) => {
 };
 
 const mapLocationOption = (item: any, idKeys: string[], nameKeys: string[]) => {
-  const id = idKeys.map(key => item?.[key]).find(value => value !== undefined && value !== null && value !== '');
-  const name = nameKeys.map(key => item?.[key]).find(value => value !== undefined && value !== null && String(value).trim() !== '');
+  const id = idKeys.map((key) => item?.[key]).find((value) => value !== undefined && value !== null && value !== '');
+  const name = nameKeys
+    .map((key) => item?.[key])
+    .find((value) => value !== undefined && value !== null && String(value).trim() !== '');
   return id && name ? { id: Number(id), name: String(name) } : null;
 };
 
 const uniqueOptions = (options: { id: number; name: string }[]) =>
-  Array.from(new Map(options.filter(option => option.id && option.name).map(option => [option.id, option])).values());
+  Array.from(
+    new Map(options.filter((option) => option.id && option.name).map((option) => [option.id, option])).values(),
+  );
 
 const csvFromIds = (ids: number[]) => Array.from(new Set(ids.filter(Boolean))).join(',');
 
@@ -131,265 +148,37 @@ const stepRequiredFields: Record<EventFormStep, (keyof EventFormState)[]> = {
   location: locationRequiredFields,
 };
 
-const fieldStepMap = steps.reduce((map, step) => {
-  stepRequiredFields[step.key].forEach(field => {
-    map[field] = step.key;
-  });
-  return map;
-}, {} as Partial<Record<keyof EventFormState, EventFormStep>>);
-
-function SecondaryButton(props: ComponentProps<typeof Button>) {
-  return <Button {...props} variant="outline" className={`studentSecondaryButton ${props.className ?? ''}`} />;
-}
-
-type FieldState = 'default' | 'error' | 'success';
-
-function ValidationMessage({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return <div id={id} className="validationMessage" role="alert"><span aria-hidden="true">!</span>{message}</div>;
-}
+const fieldStepMap = steps.reduce(
+  (map, step) => {
+    stepRequiredFields[step.key].forEach((field) => {
+      map[field] = step.key;
+    });
+    return map;
+  },
+  {} as Partial<Record<keyof EventFormState, EventFormStep>>,
+);
 
 function formatEventName(value: string) {
   return value
     .replace(/[^A-Za-z\s]/g, '')
     .replace(/\s+/g, ' ')
-    .replace(/[A-Za-z]+/g, word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+    .replace(/[A-Za-z]+/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
 }
 
-function FormField({ fieldKey, label, children, error, readOnly = false, state = 'default' }: { fieldKey: string; label: string; children: ReactNode; error?: string; readOnly?: boolean; state?: FieldState }) {
-  const inputId = `event-field-${fieldKey}`;
-  const messageId = `${inputId}-message`;
+type LocationKey = 'stIdCsv' | 'distIdsCsv' | 'mndlIdsCsv' | 'vilIdsCsv' | 'schIdsCsv' | 'classIdsCsv';
+type Option = { id: number; name: string };
+
+const isoDate = (date: Date) => {
+  const local = new Date(date);
+  local.setMinutes(local.getMinutes() - local.getTimezoneOffset());
+  return local.toISOString().slice(0, 10);
+};
+
+function Detail({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className={`field formField has-${state}`}>
-      <label htmlFor={inputId}>{label.replace(/\*/g, '').trim()}</label>
-      <div className="studentFieldControl">
-        {children}
-        <ValidationMessage id={messageId} message={error} />
-      </div>
-    </div>
-  );
-}
-
-function ProfileViewItem({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
-  return (
-    <div className={`studentProfileViewItem${wide ? ' eventProfileFullWidthItem' : ''}`}>
-      <div className="studentProfileViewLabel">{label}</div>
-      <div className="studentProfileViewValue">{value || '-'}</div>
-    </div>
-  );
-}
-
-function EventStatusItem({ value }: { value: string }) {
-  const status = value || '-';
-  const normalized = status.toLowerCase();
-  const className = normalized.includes('cancel') ? 'isCancelled' : normalized.includes('active') ? 'isActive' : '';
-
-  return (
-    <div className="studentProfileViewItem">
-      <div className="studentProfileViewLabel">Status</div>
-      <div className="studentProfileViewValue">
-        <span className={`eventProfileStatusBadge ${className}`}>
-          <span aria-hidden="true" />
-          {status}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function EventDescriptionItem({ value }: { value: string }) {
-  return (
-    <div className="studentProfileViewItem eventProfileDescriptionItem">
-      <div className="studentProfileViewLabel">Description</div>
-      <div className="studentProfileViewValue eventProfileDescriptionText">{value || '-'}</div>
-    </div>
-  );
-}
-
-function EventProfileViewIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <path d="M7 3.8v3.4M17 3.8v3.4M4.8 9.2h14.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M6.8 5.5h10.4a2.2 2.2 0 0 1 2.2 2.2v9.5a2.2 2.2 0 0 1-2.2 2.2H6.8a2.2 2.2 0 0 1-2.2-2.2V7.7a2.2 2.2 0 0 1 2.2-2.2Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
-function Field({ fieldKey, label, value, onChange, onBlur, type = 'text', error, readOnly = false, state = 'default', htmlMin, htmlMax, alphabeticOnly }: { fieldKey: keyof EventFormState; label: string; value: string; onChange: (v: string) => void; onBlur?: () => void; type?: string; error?: string; readOnly?: boolean; state?: FieldState; htmlMin?: string; htmlMax?: string; alphabeticOnly?: boolean }) {
-  const inputId = `event-field-${fieldKey}`;
-  const messageId = `${inputId}-message`;
-  const placeholder = label.replace(/\*/g, '').trim();
-
-  const handleChange = (nextValue: string) => {
-    const cleanValue = alphabeticOnly ? formatEventName(nextValue) : nextValue;
-    onChange(cleanValue);
-  };
-
-  return (
-    <FormField fieldKey={fieldKey} label={label} error={error} readOnly={readOnly} state={state}>
-      <input
-        id={inputId}
-        data-field={fieldKey}
-        required={!readOnly && label.includes('*')}
-        readOnly={readOnly}
-        disabled={readOnly}
-        aria-label={placeholder}
-        aria-readonly={readOnly || undefined}
-        aria-invalid={state === 'error' || undefined}
-        aria-describedby={error ? messageId : undefined}
-        tabIndex={readOnly ? -1 : undefined}
-        type={readOnly ? 'text' : type}
-        min={htmlMin}
-        max={htmlMax}
-        placeholder=""
-        className={readOnly ? 'input readonlyField' : 'input'}
-        value={readOnly ? (value || '-') : value}
-        onChange={e => handleChange(e.target.value)}
-        onBlur={onBlur}
-      />
-    </FormField>
-  );
-}
-
-function FormContainer({ children }: { children: ReactNode }) {
-  return <div className="studentFormContainer">{children}</div>;
-}
-
-function FormSection({ title, step, children }: { title: string; step: string; children: ReactNode }) {
-  return (
-    <section className="studentFormSection" aria-labelledby={`event-section-${step}`}>
-      <h3 id={`event-section-${step}`} className="studentStepTitle"><span className="studentStepIcon">{step}</span>{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-
-function LocationMultiSelect({ fieldKey, label, options, selectedIds, onChange, error, state = 'default', readOnly = false }: {
-  fieldKey: string;
-  label: string;
-  options: { id: number; name: string }[];
-  selectedIds: number[];
-  onChange: (ids: number[]) => void;
-  error?: string;
-  state?: FieldState;
-  readOnly?: boolean;
-}) {
-  const detailsRef = useRef<HTMLDetailsElement>(null);
-
-  useEffect(() => {
-    if (readOnly) return;
-
-    const closeOnOutsidePointer = (event: PointerEvent) => {
-      const details = detailsRef.current;
-      if (!details?.open) return;
-      if (event.target instanceof Node && details.contains(event.target)) return;
-      details.removeAttribute('open');
-    };
-
-    document.addEventListener('pointerdown', closeOnOutsidePointer);
-    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer);
-  }, [readOnly]);
-
-  const toggle = (id: number) => {
-    onChange(selectedIds.includes(id) ? selectedIds.filter(i => i !== id) : [...selectedIds, id]);
-  };
-
-  const clear = () => {
-    onChange([]);
-    detailsRef.current?.removeAttribute('open');
-  };
-
-  const inputId = `event-field-${fieldKey}`;
-  const messageId = `${inputId}-message`;
-  const cleanLabel = label.replace(/\*/g, '').trim();
-  const selectedNames = selectedIds.map(id => options.find(o => o.id === id)?.name ?? String(id));
-  const summary = readOnly
-    ? selectedNames.join(', ') || '-'
-    : selectedIds.length === 0
-    ? ''
-    : selectedIds.length === 1
-    ? selectedNames[0] ?? '1 selected'
-    : `${selectedIds.length} selected`;
-
-  if (readOnly) {
-    return (
-      <div className={`field formField has-${state}`}>
-        <label htmlFor={inputId}>{cleanLabel}</label>
-        <div className="studentFieldControl">
-          <input
-            id={inputId}
-            data-field={fieldKey}
-            className="input readonlyField"
-            value={summary}
-            readOnly
-            disabled
-            aria-label={cleanLabel}
-          />
-          <ValidationMessage id={messageId} message={error} />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`field formField has-${state}`}>
-      <label htmlFor={inputId}>{cleanLabel}</label>
-      <div className="studentFieldControl">
-        <details
-          ref={detailsRef}
-          className={`multiSelectFilter studentFormSelect${selectedIds.length > 0 ? ' hasValue' : ''}`}
-        >
-          <summary
-            id={inputId}
-            data-field={fieldKey}
-            className="multiSelectTrigger"
-            aria-label={cleanLabel}
-            aria-disabled={readOnly || undefined}
-            aria-invalid={state === 'error' || undefined}
-            aria-describedby={error ? messageId : undefined}
-            onClick={(event) => {
-              event.preventDefault();
-              if (readOnly) return;
-              const details = detailsRef.current;
-              if (!details) return;
-              document.querySelectorAll<HTMLDetailsElement>('.studentWizardForm .studentFormSelect[open]').forEach(d => {
-                if (d !== details) d.removeAttribute('open');
-              });
-              if (details.open) details.removeAttribute('open');
-              else details.setAttribute('open', '');
-            }}
-          >
-            <span>{summary}</span>
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </summary>
-          {!readOnly ? <div className="multiSelectMenu">
-            <div className="multiSelectMenuHead">
-              <span>{cleanLabel}</span>
-              {selectedIds.length > 0 ? <button type="button" onClick={clear}>Clear</button> : null}
-            </div>
-            <div className="multiSelectOptions">
-              {options.length === 0 ? (
-                <div className="multiSelectEmpty">No options available</div>
-              ) : (
-                options.map(option => (
-                  <label key={option.id} className="multiSelectOption">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(option.id)}
-                      onChange={() => toggle(option.id)}
-                    />
-                    <span>{option.name}</span>
-                  </label>
-                ))
-              )}
-            </div>
-          </div> : null}
-        </details>
-        <ValidationMessage id={messageId} message={error} />
-      </div>
+    <div className={wide ? 'isWide' : undefined}>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }
@@ -437,7 +226,7 @@ export default function EventFormPage({
   const submitAttempted = useRef(false);
   const locationResolveKey = useRef('');
 
-  const activeStepIndex = steps.findIndex(step => step.key === activeStep);
+  const activeStepIndex = steps.findIndex((step) => step.key === activeStep);
   const { user } = useAuth();
   const { toast } = useToast();
   const routeEventSnapshot = (location.state as { eventSnapshot?: ReminderDto } | null)?.eventSnapshot;
@@ -445,25 +234,25 @@ export default function EventFormPage({
 
   const setField = (key: keyof EventFormState, value: string) => {
     if (isView) return;
-    setErrors(current => {
+    setErrors((current) => {
       if (!current[key]) return current;
       const next = { ...current };
       delete next[key];
       return next;
     });
-    setForm(current => ({ ...current, [key]: value }));
+    setForm((current) => ({ ...current, [key]: value }));
   };
 
-  const setMultiField = (key: 'stIdCsv' | 'distIdsCsv' | 'mndlIdsCsv' | 'vilIdsCsv' | 'schIdsCsv' | 'classIdsCsv', ids: number[]) => {
+  const setMultiField = (key: LocationKey, ids: number[]) => {
     if (isView) return;
     const csv = ids.join(',');
-    setErrors(current => {
+    setErrors((current) => {
       if (!current[key]) return current;
       const next = { ...current };
       delete next[key];
       return next;
     });
-    setForm(current => {
+    setForm((current) => {
       if (key === 'stIdCsv') {
         return { ...current, stIdCsv: csv, distIdsCsv: '', mndlIdsCsv: '', vilIdsCsv: '', schIdsCsv: '' };
       }
@@ -482,7 +271,7 @@ export default function EventFormPage({
 
   const touchField = (key: keyof EventFormState) => {
     if (isView) return;
-    setTouchedFields(prev => {
+    setTouchedFields((prev) => {
       if (prev.has(key)) return prev;
       const next = new Set(prev);
       next.add(key);
@@ -515,12 +304,12 @@ export default function EventFormPage({
 
         const stateEntries = statesResponse
           .map((item: any) => ({ id: item.stId ?? item.st_id, name: item.stName ?? item.st_name }))
-          .filter(s => !!s.id && !!s.name);
+          .filter((s) => !!s.id && !!s.name);
         setStates(stateEntries);
 
         const classEntries = classesResponse
           .map((item: any) => ({ id: item.classId ?? item.class_id, name: item.className ?? item.class_name }))
-          .filter(c => !!c.id && !!c.name);
+          .filter((c) => !!c.id && !!c.name);
         setClassesState(classEntries);
 
         if (effectiveEventSnapshot) {
@@ -544,39 +333,39 @@ export default function EventFormPage({
 
     const nextStates = uniqueOptions([
       ...states,
-      ...(locationOptions.states ?? [])
+      ...((locationOptions.states ?? [])
         .map((item) => mapLocationOption(item, ['id', 'stId', 'st_id'], ['name', 'stName', 'st_name']))
-        .filter(Boolean) as { id: number; name: string }[],
+        .filter(Boolean) as { id: number; name: string }[]),
     ]);
     const nextDistricts = uniqueOptions([
       ...districts,
-      ...(locationOptions.districts ?? [])
+      ...((locationOptions.districts ?? [])
         .map((item) => mapLocationOption(item, ['id', 'distId', 'dist_id'], ['name', 'distName', 'dist_name']))
-        .filter(Boolean) as { id: number; name: string }[],
+        .filter(Boolean) as { id: number; name: string }[]),
     ]);
     const nextMandals = uniqueOptions([
       ...mandals,
-      ...(locationOptions.mandals ?? [])
+      ...((locationOptions.mandals ?? [])
         .map((item) => mapLocationOption(item, ['id', 'mndlId', 'mndl_id'], ['name', 'mndlName', 'mndl_name']))
-        .filter(Boolean) as { id: number; name: string }[],
+        .filter(Boolean) as { id: number; name: string }[]),
     ]);
     const nextVillages = uniqueOptions([
       ...villages,
-      ...(locationOptions.villages ?? [])
+      ...((locationOptions.villages ?? [])
         .map((item) => mapLocationOption(item, ['id', 'vilId', 'vil_id'], ['name', 'vilName', 'vil_name']))
-        .filter(Boolean) as { id: number; name: string }[],
+        .filter(Boolean) as { id: number; name: string }[]),
     ]);
     const nextSchools = uniqueOptions([
       ...schools,
-      ...(locationOptions.schools ?? [])
+      ...((locationOptions.schools ?? [])
         .map((item) => mapLocationOption(item, ['id', 'schId', 'sch_id'], ['name', 'schName', 'sch_name']))
-        .filter(Boolean) as { id: number; name: string }[],
+        .filter(Boolean) as { id: number; name: string }[]),
     ]);
     const nextClasses = uniqueOptions([
       ...classes,
-      ...(locationOptions.classes ?? [])
+      ...((locationOptions.classes ?? [])
         .map((item) => mapLocationOption(item, ['id', 'classId', 'class_id'], ['name', 'className', 'class_name']))
-        .filter(Boolean) as { id: number; name: string }[],
+        .filter(Boolean) as { id: number; name: string }[]),
     ]);
 
     setStates(nextStates);
@@ -588,7 +377,10 @@ export default function EventFormPage({
   }, [isView, locationOptions]);
 
   const parseCsv = (csv?: string | null) =>
-    (csv ?? '').split(',').map(s => Number(s.trim())).filter(n => Number.isFinite(n) && n > 0);
+    (csv ?? '')
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isFinite(n) && n > 0);
 
   const loadDistrictsFn = async (stateIds: number[]) => {
     setDistricts([]);
@@ -597,7 +389,7 @@ export default function EventFormPage({
     setSchools([]);
     if (!stateIds.length) return;
     try {
-      const results = await Promise.all(stateIds.map(id => getDistricts(id)));
+      const results = await Promise.all(stateIds.map((id) => getDistricts(id)));
       const map = new Map<number, string>();
       results.flat().forEach((item: any) => {
         const id = item.distId ?? item.dist_id;
@@ -616,7 +408,7 @@ export default function EventFormPage({
     setSchools([]);
     if (!districtIds.length) return;
     try {
-      const results = await Promise.all(districtIds.map(id => getMandals(id)));
+      const results = await Promise.all(districtIds.map((id) => getMandals(id)));
       const map = new Map<number, string>();
       results.flat().forEach((item: any) => {
         const id = item.mndlId ?? item.mndl_id;
@@ -634,7 +426,7 @@ export default function EventFormPage({
     setSchools([]);
     if (!mandalIds.length) return;
     try {
-      const results = await Promise.all(mandalIds.map(id => getVillages(id)));
+      const results = await Promise.all(mandalIds.map((id) => getVillages(id)));
       const map = new Map<number, string>();
       results.flat().forEach((item: any) => {
         const id = item.vilId ?? item.vil_id;
@@ -651,7 +443,7 @@ export default function EventFormPage({
     setSchools([]);
     if (!villageIds.length) return;
     try {
-      const results = await Promise.all(villageIds.map(id => getSchools(id)));
+      const results = await Promise.all(villageIds.map((id) => getSchools(id)));
       const map = new Map<number, string>();
       results.flat().forEach((item: any) => {
         const id = item.schId ?? item.sch_id;
@@ -698,13 +490,13 @@ export default function EventFormPage({
       form.mndlIdsCsv,
       form.vilIdsCsv,
       form.schIdsCsv,
-      states.map(item => item.id).join(','),
+      states.map((item) => item.id).join(','),
     ].join('|');
     if (locationResolveKey.current === resolveKey) return;
     locationResolveKey.current = resolveKey;
 
     const hasMissing = (ids: number[], options: { id: number; name: string }[]) =>
-      ids.some(id => !options.some(option => option.id === id));
+      ids.some((id) => !options.some((option) => option.id === id));
 
     const resolveLocationNames = async () => {
       try {
@@ -721,11 +513,15 @@ export default function EventFormPage({
 
         let nextDistricts = districts;
         const needsDistricts = Boolean(
-          states.length
-          && (!nextDistricts.length || hasMissing(wantedDistricts, nextDistricts) || wantedMandals.length || wantedVillages.length || wantedSchools.length)
+          states.length &&
+          (!nextDistricts.length ||
+            hasMissing(wantedDistricts, nextDistricts) ||
+            wantedMandals.length ||
+            wantedVillages.length ||
+            wantedSchools.length),
         );
         if (needsDistricts) {
-          const districtResults = await Promise.all(states.map(state => getDistricts(state.id)));
+          const districtResults = await Promise.all(states.map((state) => getDistricts(state.id)));
           districtResults.flat().forEach((item: any) => {
             const districtId = Number(item?.distId ?? item?.dist_id);
             const stateId = Number(item?.stId ?? item?.st_id);
@@ -733,21 +529,27 @@ export default function EventFormPage({
           });
           nextDistricts = uniqueOptions([
             ...nextDistricts,
-            ...districtResults.flat()
-              .map((item: any) => mapLocationOption(item, ['id', 'distId', 'dist_id'], ['name', 'distName', 'dist_name']))
-              .filter(Boolean) as { id: number; name: string }[],
+            ...(districtResults
+              .flat()
+              .map((item: any) =>
+                mapLocationOption(item, ['id', 'distId', 'dist_id'], ['name', 'distName', 'dist_name']),
+              )
+              .filter(Boolean) as { id: number; name: string }[]),
           ]);
           setDistricts(nextDistricts);
         }
 
         let nextMandals = mandals;
         const needsMandals = Boolean(
-          nextDistricts.length
-          && (!nextMandals.length || hasMissing(wantedMandals, nextMandals) || wantedVillages.length || wantedSchools.length)
+          nextDistricts.length &&
+          (!nextMandals.length ||
+            hasMissing(wantedMandals, nextMandals) ||
+            wantedVillages.length ||
+            wantedSchools.length),
         );
         if (needsMandals) {
-          const districtIds = uniqueOptions(nextDistricts).map(district => district.id);
-          const mandalResults = await Promise.all(districtIds.map(districtId => getMandals(districtId)));
+          const districtIds = uniqueOptions(nextDistricts).map((district) => district.id);
+          const mandalResults = await Promise.all(districtIds.map((districtId) => getMandals(districtId)));
           mandalResults.flat().forEach((item: any) => {
             const mandalId = Number(item?.mndlId ?? item?.mndl_id);
             const districtId = Number(item?.distId ?? item?.dist_id);
@@ -755,21 +557,24 @@ export default function EventFormPage({
           });
           nextMandals = uniqueOptions([
             ...nextMandals,
-            ...mandalResults.flat()
-              .map((item: any) => mapLocationOption(item, ['id', 'mndlId', 'mndl_id'], ['name', 'mndlName', 'mndl_name']))
-              .filter(Boolean) as { id: number; name: string }[],
+            ...(mandalResults
+              .flat()
+              .map((item: any) =>
+                mapLocationOption(item, ['id', 'mndlId', 'mndl_id'], ['name', 'mndlName', 'mndl_name']),
+              )
+              .filter(Boolean) as { id: number; name: string }[]),
           ]);
           setMandals(nextMandals);
         }
 
         let nextVillages = villages;
         const needsVillages = Boolean(
-          nextMandals.length
-          && (!nextVillages.length || hasMissing(wantedVillages, nextVillages) || wantedSchools.length)
+          nextMandals.length &&
+          (!nextVillages.length || hasMissing(wantedVillages, nextVillages) || wantedSchools.length),
         );
         if (needsVillages) {
-          const mandalIds = uniqueOptions(nextMandals).map(mandal => mandal.id);
-          const villageResults = await Promise.all(mandalIds.map(mandalId => getVillages(mandalId)));
+          const mandalIds = uniqueOptions(nextMandals).map((mandal) => mandal.id);
+          const villageResults = await Promise.all(mandalIds.map((mandalId) => getVillages(mandalId)));
           villageResults.flat().forEach((item: any) => {
             const villageId = Number(item?.vilId ?? item?.vil_id);
             const mandalId = Number(item?.mndlId ?? item?.mndl_id);
@@ -777,21 +582,21 @@ export default function EventFormPage({
           });
           nextVillages = uniqueOptions([
             ...nextVillages,
-            ...villageResults.flat()
+            ...(villageResults
+              .flat()
               .map((item: any) => mapLocationOption(item, ['id', 'vilId', 'vil_id'], ['name', 'vilName', 'vil_name']))
-              .filter(Boolean) as { id: number; name: string }[],
+              .filter(Boolean) as { id: number; name: string }[]),
           ]);
           setVillages(nextVillages);
         }
 
         let nextSchools = schools;
         const needsSchools = Boolean(
-          nextVillages.length
-          && (!nextSchools.length || hasMissing(wantedSchools, nextSchools))
+          nextVillages.length && (!nextSchools.length || hasMissing(wantedSchools, nextSchools)),
         );
         if (needsSchools) {
-          const villageIds = uniqueOptions(nextVillages).map(village => village.id);
-          const schoolResults = await Promise.all(villageIds.map(villageId => getSchools(villageId)));
+          const villageIds = uniqueOptions(nextVillages).map((village) => village.id);
+          const schoolResults = await Promise.all(villageIds.map((villageId) => getSchools(villageId)));
           schoolResults.flat().forEach((item: any) => {
             const schoolId = Number(item?.schId ?? item?.sch_id);
             const villageId = Number(item?.vilId ?? item?.vil_id);
@@ -799,31 +604,32 @@ export default function EventFormPage({
           });
           nextSchools = uniqueOptions([
             ...nextSchools,
-            ...schoolResults.flat()
+            ...(schoolResults
+              .flat()
               .map((item: any) => mapLocationOption(item, ['id', 'schId', 'sch_id'], ['name', 'schName', 'sch_name']))
-              .filter(Boolean) as { id: number; name: string }[],
+              .filter(Boolean) as { id: number; name: string }[]),
           ]);
           setSchools(nextSchools);
         }
 
         const derivedVillageIds = [
           ...wantedVillages,
-          ...wantedSchools.map(schoolId => schoolToVillage.get(schoolId)).filter(Boolean) as number[],
+          ...(wantedSchools.map((schoolId) => schoolToVillage.get(schoolId)).filter(Boolean) as number[]),
         ];
         const derivedMandalIds = [
           ...wantedMandals,
-          ...derivedVillageIds.map(villageId => villageToMandal.get(villageId)).filter(Boolean) as number[],
+          ...(derivedVillageIds.map((villageId) => villageToMandal.get(villageId)).filter(Boolean) as number[]),
         ];
         const derivedDistrictIds = [
           ...wantedDistricts,
-          ...derivedMandalIds.map(mandalId => mandalToDistrict.get(mandalId)).filter(Boolean) as number[],
+          ...(derivedMandalIds.map((mandalId) => mandalToDistrict.get(mandalId)).filter(Boolean) as number[]),
         ];
         const derivedStateIds = [
           ...wantedStates,
-          ...derivedDistrictIds.map(districtId => districtToState.get(districtId)).filter(Boolean) as number[],
+          ...(derivedDistrictIds.map((districtId) => districtToState.get(districtId)).filter(Boolean) as number[]),
         ];
 
-        setForm(current => ({
+        setForm((current) => ({
           ...current,
           stIdCsv: current.stIdCsv || csvFromIds(derivedStateIds),
           distIdsCsv: current.distIdsCsv || csvFromIds(derivedDistrictIds),
@@ -836,7 +642,7 @@ export default function EventFormPage({
     };
 
     void resolveLocationNames();
-    }, [
+  }, [
     isView,
     isEdit,
     metaLoading,
@@ -869,22 +675,22 @@ export default function EventFormPage({
   const namePattern = /^[A-Za-z\s]+$/;
 
   const buildValidationErrors = (stepKeys: EventFormStep[]) => {
-    const fields = stepKeys.flatMap(step => stepRequiredFields[step]);
+    const fields = stepKeys.flatMap((step) => stepRequiredFields[step]);
     const nextErrors: EventFormErrors = {};
 
-    fields.forEach(field => {
+    fields.forEach((field) => {
       const value = form[field];
       if (value === undefined || value === null || String(value).trim() === '') {
-        nextErrors[field] = `${requiredFieldLabels[field] ?? field} is required`;
+        nextErrors[field] = requiredMessages[field] ?? `${requiredFieldLabels[field] ?? field} is required.`;
       }
     });
 
     const nameFields: (keyof EventFormState)[] = ['title', 'venue'];
-    nameFields.forEach(field => {
+    nameFields.forEach((field) => {
       if (nextErrors[field]) return;
       const value = String(form[field] ?? '').trim();
       if (value.length < 2 || value.length > 100 || !namePattern.test(value)) {
-        nextErrors[field] = `${requiredFieldLabels[field] ?? field} should contain only alphabets and spaces.`;
+        nextErrors[field] = 'Use letters and spaces only (2 to 100 characters).';
       }
     });
 
@@ -894,7 +700,7 @@ export default function EventFormPage({
       maxDate.setFullYear(maxDate.getFullYear() + 1);
       const maxDateStr = maxDate.toISOString().split('T')[0];
       if (form.eventDate < today || form.eventDate > maxDateStr) {
-        nextErrors.eventDate = 'Event date must be between today and one year from today.';
+        nextErrors.eventDate = 'Pick a date between today and one year from now.';
       }
     }
 
@@ -903,12 +709,12 @@ export default function EventFormPage({
 
   const validateAndApply = (stepKeys: EventFormStep[]) => {
     const nextErrors = buildValidationErrors(stepKeys);
-    const fieldsToValidate = stepKeys.flatMap(step => stepRequiredFields[step]);
+    const fieldsToValidate = stepKeys.flatMap((step) => stepRequiredFields[step]);
 
     setErrors(nextErrors);
     setValidatedFields(new Set(fieldsToValidate));
 
-    const firstInvalid = fieldsToValidate.find(field => nextErrors[field]);
+    const firstInvalid = fieldsToValidate.find((field) => nextErrors[field]);
     if (firstInvalid) {
       const targetStep = fieldStepMap[firstInvalid] ?? activeStep;
       pendingFocusField.current = firstInvalid;
@@ -964,7 +770,7 @@ export default function EventFormPage({
     if (activeStep !== steps[steps.length - 1].key) return;
 
     submitAttempted.current = true;
-    const isValid = validateAndApply(steps.map(step => step.key));
+    const isValid = validateAndApply(steps.map((step) => step.key));
     if (!isValid) return;
 
     setLoading(true);
@@ -1000,7 +806,10 @@ export default function EventFormPage({
         const data: any = error.response?.data;
         serverMessage = String(data?.message ?? data?.error ?? data?.detail ?? '').trim();
       }
-      toast(serverMessage ? `Unable to save event: ${serverMessage}` : 'Unable to save event. Please try again.', 'error');
+      toast(
+        serverMessage ? `Unable to save event: ${serverMessage}` : 'Unable to save event. Please try again.',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -1015,8 +824,6 @@ export default function EventFormPage({
     e.target.value = '';
   };
 
-  const title = isView ? 'View Event' : isEdit ? 'Edit Event' : 'Add Event';
-
   const getFieldState = (key: keyof EventFormState): FieldState => {
     const touched = touchedFields.has(key);
     if (errors[key] && (touched || validatedFields.has(key))) return 'error';
@@ -1030,308 +837,297 @@ export default function EventFormPage({
   };
 
   const optionNames = (ids: number[], options: { id: number; name: string }[]) =>
-    ids.map(id => options.find(option => option.id === id)?.name ?? String(id)).filter(Boolean).join(', ') || '-';
+    ids
+      .map((id) => options.find((option) => option.id === id)?.name ?? String(id))
+      .filter(Boolean)
+      .join(', ') || '-';
 
-  const eventInitials = (form.title || 'Event')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(part => part.charAt(0).toUpperCase())
-    .join('') || 'EV';
+  const eventInitials =
+    (form.title || 'Event')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('') || 'EV';
   const viewClasses = optionNames(parseCsv(form.classIdsCsv), classes);
-  const viewLocation = [
-    optionNames(stIdArray, states),
-    optionNames(distIdArray, districts),
-    optionNames(mndlIdArray, mandals),
-    optionNames(vilIdArray, villages),
-    optionNames(parseCsv(form.schIdsCsv), schools),
-  ].filter(value => value && value !== '-').join(', ') || '-';
+  const viewLocation =
+    [
+      optionNames(stIdArray, states),
+      optionNames(distIdArray, districts),
+      optionNames(mndlIdArray, mandals),
+      optionNames(vilIdArray, villages),
+      optionNames(parseCsv(form.schIdsCsv), schools),
+    ]
+      .filter((value) => value && value !== '-')
+      .join(', ') || '-';
+
+  const statusTone = /cancel/i.test(form.status) ? 'red' : /active/i.test(form.status) ? 'green' : 'gray';
 
   if (isView) {
+    const details = (
+      <section className="ui-formSection" aria-label="Event details" aria-busy={metaLoading || loading}>
+        <div className="ui-profileHead">
+          <div className={`ui-photoPreview${form.bannerImage ? ' isWide' : ''}`} aria-hidden="true">
+            {form.bannerImage ? (
+              <img src={form.bannerImage} alt="" />
+            ) : (
+              <span className="ui-photoInitials">{eventInitials}</span>
+            )}
+          </div>
+          <div>
+            <strong>{form.title || 'Untitled event'}</strong>
+            <span>{[formatDateTime(form.eventDate), form.venue].filter(Boolean).join(' · ') || '—'}</span>
+          </div>
+        </div>
+        <dl className="ui-detailGrid">
+          <Detail label="Date">{formatDateTime(form.eventDate) || '—'}</Detail>
+          <Detail label="Venue">{form.venue || '—'}</Detail>
+          <Detail label="Status">{form.status ? <Tag tone={statusTone}>{form.status}</Tag> : '—'}</Detail>
+          <Detail label="Classes">{viewClasses}</Detail>
+          <Detail label="Description" wide>
+            <span style={{ whiteSpace: 'pre-wrap' }}>{form.description || '—'}</span>
+          </Detail>
+          <Detail label="Who is invited" wide>
+            {viewLocation}
+          </Detail>
+        </dl>
+      </section>
+    );
+
+    if (embedded) return details;
+
     return (
-      <form ref={formRef} className={`studentWizardForm${embedded ? ' isEmbedded' : ''} isViewMode`} onSubmit={submit} noValidate>
-        <section className="studentProfileViewCard" aria-label="Event details">
-          <div className="studentProfileViewHeader">
-            <h2><EventProfileViewIcon /> View Event</h2>
-            <button type="button" className="studentWizardClose studentProfileViewClose" onClick={cancel} aria-label="Close">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-          </div>
-          <div className="studentProfileViewBanner">
-            <div className="studentProfileViewAvatar" aria-hidden="true">
-              {form.bannerImage ? <img src={form.bannerImage} alt="" /> : eventInitials}
-            </div>
-            <div className="studentProfileViewBannerText">
-              <div className="studentProfileViewBannerName">{form.title || '-'}</div>
-              <div className="studentProfileViewBannerMeta">
-                Event ID: {editingRemId ?? '-'} | {form.venue || '-'}
-              </div>
-            </div>
-          </div>
-          <div className="studentProfileViewGrid">
-            <ProfileViewItem label="Event Name" value={form.title || '-'} />
-            <ProfileViewItem label="Event Date" value={formatDateTime(form.eventDate)} />
-            <ProfileViewItem label="Venue" value={form.venue || '-'} />
-            <EventStatusItem value={form.status || '-'} />
-            <ProfileViewItem label="Classes" value={viewClasses} />
-            <EventDescriptionItem value={form.description || '-'} />
-            <ProfileViewItem label="Location" value={viewLocation} wide />
-          </div>
-        </section>
-      </form>
+      <FormShell
+        title="Event details"
+        subtitle="Everything about this event at a glance."
+        onClose={cancel}
+        footer={
+          <Button variant="secondary" type="button" onClick={cancel}>
+            Close
+          </Button>
+        }
+      >
+        {details}
+      </FormShell>
     );
   }
 
-  return (
-    <form ref={formRef} className={`studentWizardForm${embedded ? ' isEmbedded' : ''}${isView ? ' isViewMode' : ''}`} onSubmit={submit} noValidate>
-      <div className="studentWizardHeader">
-        <div className="studentWizardHeaderTop">
-          <div className="studentWizardHeaderLeft">
-            <h2>{title}</h2>
-          </div>
-          <button type="button" className="studentWizardClose" onClick={cancel} aria-label="Close">
-            <HiOutlineXMark />
-          </button>
-        </div>
-        <div className="studentStepIndicator" aria-label="Event form steps" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-          {steps.map((step, index) => (
-            <button
-              type="button"
-              key={step.key}
-              className={`studentStepPill${activeStep === step.key ? ' isActive' : ''}${index < activeStepIndex ? ' isComplete' : ''}`}
-              onClick={() => goToStep(index)}
-              disabled={!isView && index > activeStepIndex + 1}
-            >
-              <span>{index + 1}</span>{step.label}
-            </button>
-          ))}
-        </div>
-      </div>
+  const isLastStep = activeStep === steps[steps.length - 1].key;
+  const today = isoDate(new Date());
+  const maxDate = (() => {
+    const date = new Date();
+    date.setFullYear(date.getFullYear() + 1);
+    return isoDate(date);
+  })();
 
-      <FormContainer>
+  const toOptions = (options: Option[]) => options.map((option) => ({ value: String(option.id), label: option.name }));
+
+  const locationField = (
+    key: LocationKey,
+    label: string,
+    options: Option[],
+    selected: number[],
+    emptyLabel: string,
+    parent?: { ids: number[]; name: string },
+  ) => {
+    const waiting = !!parent && parent.ids.length === 0;
+    const error = showMessage(key) ? errors[key] : undefined;
+    return (
+      <FormField inputId={`event-${key}`} label={label} error={error} state={getFieldState(key)}>
+        <MultiSelectMenu
+          inputId={`event-${key}`}
+          dataField={key}
+          values={selected.map(String)}
+          options={toOptions(options)}
+          onChange={(values) => setMultiField(key, values.map(Number))}
+          onBlur={() => touchField(key)}
+          placeholder={waiting ? `Choose a ${parent.name} first` : emptyLabel}
+          disabled={waiting}
+          invalid={!!error}
+          describedBy={`event-${key}-message`}
+        />
+      </FormField>
+    );
+  };
+
+  return (
+    <form ref={formRef} className="ui-form" onSubmit={submit} noValidate>
+      <FormShell
+        title={isEdit ? 'Edit event' : 'New event'}
+        subtitle={
+          isEdit
+            ? 'Update the event and save your changes on the last step.'
+            : 'Fields marked * are required. Add the details, then choose who is invited.'
+        }
+        onClose={cancel}
+        stepper={
+          <Stepper
+            steps={steps.map((step) => ({ key: step.key, label: step.label }))}
+            activeIndex={activeStepIndex}
+            onStepClick={goToStep}
+            isDisabled={(index) => index > activeStepIndex + 1}
+          />
+        }
+        footer={
+          <>
+            {activeStepIndex === 0 ? (
+              <Button key="cancel" variant="ghost" type="button" onClick={cancel} className="ui-spacer">
+                Cancel
+              </Button>
+            ) : (
+              <Button key="back" variant="secondary" type="button" onClick={goBack} className="ui-spacer">
+                <FiArrowLeft /> Back
+              </Button>
+            )}
+            {isLastStep ? (
+              <Button key="submit" type="submit" loading={loading} disabled={metaLoading}>
+                <FiCheck /> {isEdit ? 'Save changes' : 'Create event'}
+              </Button>
+            ) : (
+              <Button key="next" type="button" onClick={goNext} disabled={metaLoading}>
+                Next <FiArrowRight />
+              </Button>
+            )}
+          </>
+        }
+      >
         {activeStep === 'event' ? (
-          <FormSection title="Event Details" step="1">
-            <div className="formGrid studentStepGrid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-              <div>
-                <Field
-                  fieldKey="title"
-                  label="Event Name *"
-                  value={form.title}
-                  onChange={v => setField('title', v)}
-                  onBlur={() => touchField('title')}
+          <>
+            <FormSection
+              id="event-details"
+              title="Event details"
+              description="What is happening, when and where."
+              icon={<LuCalendarDays />}
+            >
+              <div className="ui-formGrid">
+                <FormField
+                  inputId="event-title"
+                  label="Event name*"
                   error={showMessage('title') ? errors.title : undefined}
                   state={getFieldState('title')}
-                  readOnly={isView}
-                  alphabeticOnly
-                />
-              </div>
-              <div>
-                <Field
-                  fieldKey="eventDate"
-                  label="Event Date *"
-                  type="date"
-                  value={form.eventDate}
-                  onChange={v => setField('eventDate', v)}
+                >
+                  <input
+                    id="event-title"
+                    data-field="title"
+                    className={inputClass()}
+                    value={form.title}
+                    maxLength={100}
+                    placeholder="e.g. Annual Sports Day"
+                    onChange={(event) => setField('title', formatEventName(event.target.value))}
+                    onBlur={() => touchField('title')}
+                    aria-invalid={showMessage('title') || undefined}
+                    aria-describedby="event-title-message"
+                  />
+                </FormField>
+                <FormField
+                  inputId="event-eventDate"
+                  label="Date*"
                   error={showMessage('eventDate') ? errors.eventDate : undefined}
                   state={getFieldState('eventDate')}
-                  readOnly={isView}
-                  htmlMin={new Date().toISOString().split('T')[0]}
-                  htmlMax={(() => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); return d.toISOString().split('T')[0]; })()}
-                />
-              </div>
-              <div style={{ gridColumn: 'span 2' }}>
-                <Field
-                  fieldKey="venue"
-                  label="Venue *"
-                  value={form.venue}
-                  onChange={v => setField('venue', v)}
-                  onBlur={() => touchField('venue')}
+                >
+                  <input
+                    id="event-eventDate"
+                    data-field="eventDate"
+                    type="date"
+                    className={inputClass()}
+                    value={form.eventDate}
+                    min={today}
+                    max={maxDate}
+                    onChange={(event) => setField('eventDate', event.target.value)}
+                    onBlur={() => touchField('eventDate')}
+                    aria-invalid={showMessage('eventDate') || undefined}
+                    aria-describedby="event-eventDate-message"
+                  />
+                </FormField>
+                <FormField
+                  inputId="event-venue"
+                  label="Venue*"
                   error={showMessage('venue') ? errors.venue : undefined}
                   state={getFieldState('venue')}
-                  readOnly={isView}
-                  alphabeticOnly
-                />
-              </div>
-              <div style={{ gridColumn: 'span 4' }}>
-                <div className="field formField has-default">
-                  <label htmlFor="event-field-description">Description</label>
+                  className="isWide"
+                >
                   <input
-                    id="event-field-description"
-                    data-field="description"
-                    className={isView ? 'input readonlyField' : 'input'}
-                    type="text"
-                    placeholder=""
-                    value={isView ? (form.description || '-') : form.description}
-                    readOnly={isView}
-                    disabled={isView}
-                    onChange={e => setField('description', e.target.value)}
+                    id="event-venue"
+                    data-field="venue"
+                    className={inputClass()}
+                    value={form.venue}
+                    maxLength={100}
+                    placeholder="e.g. ZPHS School Ground"
+                    onChange={(event) => setField('venue', formatEventName(event.target.value))}
+                    onBlur={() => touchField('venue')}
+                    aria-invalid={showMessage('venue') || undefined}
+                    aria-describedby="event-venue-message"
                   />
-                </div>
+                </FormField>
+                <FormField inputId="event-description" label="Description" className="isWide">
+                  <textarea
+                    id="event-description"
+                    data-field="description"
+                    className="ui-input ui-textarea"
+                    rows={3}
+                    value={form.description}
+                    placeholder="What should families and volunteers know?"
+                    onChange={(event) => setField('description', event.target.value)}
+                  />
+                </FormField>
               </div>
-              {isView ? (
-                <>
-                  <div>
-                    <Field
-                      fieldKey="status"
-                      label="Status"
-                      value={form.status}
-                      onChange={v => setField('status', v)}
-                      readOnly
-                    />
-                  </div>
-                  <div>
-                    <Field
-                      fieldKey="createdBy"
-                      label="Created By"
-                      value={form.createdBy}
-                      onChange={v => setField('createdBy', v)}
-                      readOnly
-                    />
-                  </div>
-                  <div>
-                    <Field
-                      fieldKey="createdAt"
-                      label="Created At"
-                      value={form.createdAt}
-                      onChange={v => setField('createdAt', v)}
-                      readOnly
-                    />
-                  </div>
-                  <div>
-                    <Field
-                      fieldKey="updatedAt"
-                      label="Updated At"
-                      value={form.updatedAt}
-                      onChange={v => setField('updatedAt', v)}
-                      readOnly
-                    />
-                  </div>
-                </>
-              ) : null}
-              <div className="field studentPhotoField">
-                <h3 className="studentStepTitle isSubsection"><span className="studentStepIcon">
-                  <LuImage size={20} />
-                </span>Event Banner</h3>
-                <div className="uploadBox studentModalUpload">
-                  <div className="studentModalUploadPreview">
-                    {form.bannerImage ? <img src={form.bannerImage} alt="Banner" /> : null}
-                    {form.bannerImage && !isView ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="danger"
-                        className="iconBtn uploadDeleteBtn"
-                        onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); setField('bannerImage', ''); setSelectedBannerFile(null); }}
-                        aria-label="Remove banner image"
-                        title="Remove banner"
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                          <path d="M3 6h18" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          <path d="M8 6v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          <path d="M10 11v6" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          <path d="M14 11v6" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                      </Button>
-                    ) : null}
-                    <span>{form.bannerImage ? '' : 'Upload banner image'}</span>
-                  </div>
-                  {!isView ? <div className="rowFlex studentModalUploadActions">
-                    <label className="btn outline md studentModalUploadButton">
-                      <LuUpload size={20}/>
-                      Upload Banner
-                      <input accept="image/*" type="file" onChange={handleBannerChange} style={{ display: 'none' }} />
-                    </label>
-                  </div> : null}
-                </div>
-              </div>
+            </FormSection>
+
+            <FormSection
+              id="event-banner"
+              title="Banner"
+              description="Optional. A wide image shown on the event card."
+              icon={<LuImage />}
+            >
+              <PhotoPicker
+                id="event-banner"
+                noun="banner"
+                wide
+                allowCamera={false}
+                minBytes={null}
+                maxBytes={null}
+                value={form.bannerImage}
+                onSelect={(file) => {
+                  setSelectedBannerFile(file);
+                  setField('bannerImage', URL.createObjectURL(file));
+                }}
+                onClear={() => {
+                  setSelectedBannerFile(null);
+                  setField('bannerImage', '');
+                }}
+              />
+            </FormSection>
+          </>
+        ) : (
+          <FormSection
+            id="event-location"
+            title="Who is invited"
+            description="Pick at least one state. Each level narrows the next; leave a level empty to include all of it."
+            icon={<LuMapPin />}
+          >
+            <div className="ui-formGrid">
+              {locationField('stIdCsv', 'State*', states, stIdArray, 'Select states')}
+              {locationField('distIdsCsv', 'District', districts, distIdArray, 'All districts', {
+                ids: stIdArray,
+                name: 'state',
+              })}
+              {locationField('mndlIdsCsv', 'Mandal', mandals, mndlIdArray, 'All mandals', {
+                ids: distIdArray,
+                name: 'district',
+              })}
+              {locationField('vilIdsCsv', 'Village', villages, vilIdArray, 'All villages', {
+                ids: mndlIdArray,
+                name: 'mandal',
+              })}
+              {locationField('schIdsCsv', 'School', schools, parseCsv(form.schIdsCsv), 'All schools', {
+                ids: vilIdArray,
+                name: 'village',
+              })}
+              {locationField('classIdsCsv', 'Class', classes, parseCsv(form.classIdsCsv), 'All classes')}
             </div>
           </FormSection>
-        ) : null}
-
-        {activeStep === 'location' ? (
-          <FormSection title="Location" step="2">
-            <div className="formGrid studentStepGrid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-              <LocationMultiSelect
-                fieldKey="stIdCsv"
-                label="State *"
-                options={states}
-                selectedIds={stIdArray}
-                onChange={ids => setMultiField('stIdCsv', ids)}
-                error={showMessage('stIdCsv') ? errors.stIdCsv : undefined}
-                state={getFieldState('stIdCsv')}
-                readOnly={isView}
-              />
-              <LocationMultiSelect
-                fieldKey="distIdsCsv"
-                label="District"
-                options={districts}
-                selectedIds={distIdArray}
-                onChange={ids => setMultiField('distIdsCsv', ids)}
-                error={showMessage('distIdsCsv') ? errors.distIdsCsv : undefined}
-                state={getFieldState('distIdsCsv')}
-                readOnly={isView}
-              />
-              <LocationMultiSelect
-                fieldKey="mndlIdsCsv"
-                label="Mandal"
-                options={mandals}
-                selectedIds={mndlIdArray}
-                onChange={ids => setMultiField('mndlIdsCsv', ids)}
-                error={showMessage('mndlIdsCsv') ? errors.mndlIdsCsv : undefined}
-                state={getFieldState('mndlIdsCsv')}
-                readOnly={isView}
-              />
-              <LocationMultiSelect
-                fieldKey="vilIdsCsv"
-                label="Village"
-                options={villages}
-                selectedIds={vilIdArray}
-                onChange={ids => setMultiField('vilIdsCsv', ids)}
-                error={showMessage('vilIdsCsv') ? errors.vilIdsCsv : undefined}
-                state={getFieldState('vilIdsCsv')}
-                readOnly={isView}
-              />
-              <LocationMultiSelect
-                fieldKey="schIdsCsv"
-                label="School"
-                options={schools}
-                selectedIds={parseCsv(form.schIdsCsv)}
-                onChange={ids => setMultiField('schIdsCsv', ids)}
-                error={showMessage('schIdsCsv') ? errors.schIdsCsv : undefined}
-                state={getFieldState('schIdsCsv')}
-                readOnly={isView}
-              />
-              <LocationMultiSelect
-                fieldKey="classIdsCsv"
-                label="Classes"
-                options={classes}
-                selectedIds={parseCsv(form.classIdsCsv)}
-                onChange={ids => setMultiField('classIdsCsv', ids)}
-                error={showMessage('classIdsCsv') ? errors.classIdsCsv : undefined}
-                state={getFieldState('classIdsCsv')}
-                readOnly={isView}
-              />
-            </div>
-          </FormSection>
-        ) : null}
-      </FormContainer>
-
-      {!isView ? <div className="studentWizardActions" aria-label="Form actions">
-        {activeStep === steps[steps.length - 1].key ? (
-            <Button loading={loading || metaLoading} className="btnGreen">{isEdit ? 'Save Changes' : 'Create Event'}</Button>
-        ) : (
-          <Button type="button" className="btnGreen" onClick={goNext} disabled={metaLoading}>Next</Button>
         )}
-        {activeStep === steps[0].key ? (
-          <SecondaryButton type="button" className="btnRed" onClick={cancel}>Cancel</SecondaryButton>
-        ) : (
-           <SecondaryButton type="button" className="btnRed" onClick={goBack}>Back</SecondaryButton>
-        )}
-      </div> : null}
+      </FormShell>
     </form>
   );
 }

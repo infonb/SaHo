@@ -9,7 +9,6 @@ import jakarta.persistence.criteria.Root;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -53,9 +52,16 @@ public abstract class AbstractMasterHandler<T> implements MasterCrudHandler {
     public MasterPageResponseDto list(String search, int page, int size) {
         int safePage = Math.max(page, 1) - 1;
         int safeSize = Math.min(Math.max(size, 1), 500);
-        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, searchColumn()));
+        // Ordering comes from the specification below (by primary key, i.e. the S.No shown in the UI).
+        Pageable pageable = PageRequest.of(safePage, safeSize);
 
-        Specification<T> spec = (root, query, cb) -> cb.isFalse(root.get("isDeleted"));
+        Specification<T> spec = (root, query, cb) -> {
+            if (query != null && !Long.class.equals(query.getResultType()) && !long.class.equals(query.getResultType())) {
+                String idName = root.getModel().getId(root.getModel().getIdType().getJavaType()).getName();
+                query.orderBy(cb.asc(root.get(idName)));
+            }
+            return cb.isFalse(root.get("isDeleted"));
+        };
         if (search != null && !search.isBlank()) {
             Specification<T> searchSpec = buildSearchSpec(search);
             spec = spec.and(searchSpec);

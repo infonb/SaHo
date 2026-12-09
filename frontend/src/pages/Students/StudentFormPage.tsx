@@ -201,7 +201,7 @@ const fieldStepMap = steps.reduce(
 fieldStepMap.email = 'personal';
 fieldStepMap.sibling_aadhaar = 'guardian';
 
-const emailPattern = /^[^\s@]+@(gmail\.com|nichebit\.com)$/i;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const indianMobilePattern = /^[6-9]\d{9}$/;
 const indianMobileErrorMessage = 'Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.';
 
@@ -1342,10 +1342,8 @@ export default function StudentFormPage({
   const currentCourses = useMemo(() => courses, [courses]);
   const currentRelationships = useMemo(() => relationships, [relationships]);
   const currentStates = useMemo(() => states, [states]);
-  const aadhaarMessage =
-    form.aadhaar_number && form.aadhaar_number.length !== 12
-      ? 'Aadhaar number must be exactly 12 digits.'
-      : aadhaarStatus || (aadhaarValidating ? 'Checking Aadhaar...' : '');
+  // Only a duplicate is worth interrupting for; everything else is checked on Next.
+  const aadhaarMessage = aadhaarStatus === 'A student with this Aadhaar already exists.' ? aadhaarStatus : '';
   const goBack = () => setActiveStep(steps[Math.max(0, activeStepIndex - 1)].key);
   const buildValidationErrors = (stepKeys: StudentFormStep[], formState: StudentFormState = form) => {
     const requiredFields = stepKeys.flatMap((step) => stepRequiredFields[step]);
@@ -1360,7 +1358,7 @@ export default function StudentFormPage({
 
     if (stepKeys.includes('personal')) {
       if (formState.email.trim() && !emailPattern.test(formState.email.trim())) {
-        nextErrors.email = 'Email must end with @gmail.com or @nichebit.com';
+        nextErrors.email = 'Enter a valid email address, like name@example.com.';
       }
 
       if (formState.aadhaar_number.trim() && !/^\d{12}$/.test(formState.aadhaar_number)) {

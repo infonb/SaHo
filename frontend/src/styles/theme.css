@@ -3357,3 +3357,318 @@ textarea.ui-input {
     width: 100%;
   }
 }
+
+/* Leading symbol inside an input (e.g. ₹ on amounts) */
+.ui-inputGroup.hasPrefix .ui-input {
+  padding-left: 30px;
+  padding-right: 12px;
+}
+
+.ui-inputPrefix {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--ui-ink-3);
+  pointer-events: none;
+}
+
+.ui-photoInitials {
+  font-family: var(--ui-font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ui-brand);
+}
+
+.ui-photoPreview.isWide {
+  width: 160px;
+  height: 90px;
+}
+
+/* Initials inside the profile banner (beats `.ui-profileHead span`) */
+.ui-profileHead .ui-photoInitials {
+  font-size: 22px;
+  color: var(--ui-brand);
+}
+
+/* Small tables that should fit the screen instead of scrolling sideways
+   (overrides the legacy `table { min-width: 720px }` in components.css). */
+.ui-table.isCompact {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .ui-table.isCompact th,
+  .ui-table.isCompact td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* ---------- Assign sponsor ---------- */
+
+.ui-assignLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+.ui-assignMain {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ui-assignSummary {
+  position: sticky;
+  top: calc(var(--topbar-h, 64px) + 16px);
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-assignSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.ui-assignSection + .ui-assignSection {
+  border-top: 1px solid var(--ui-border);
+}
+
+.ui-assignHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-ink-3);
+}
+
+.ui-assignHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-ink-3);
+  list-style: none;
+}
+
+.ui-assignPicked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-brand-soft);
+}
+
+.ui-assignAmount {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ui-ink-3);
+}
+
+.ui-assignAmount strong {
+  font-size: 16px;
+  color: var(--ui-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-assignList {
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  margin: 0 -8px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ui-assignList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.ui-assignList li:hover {
+  background: var(--ui-subtle);
+}
+
+.ui-assignListId {
+  min-width: 32px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-ink-3);
+}
+
+.ui-assignListName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ui-ink);
+}
+
+.ui-assignBtn {
+  width: 100%;
+}
+
+.ui-assignTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ui-assignType {
+  width: 150px;
+}
+
+.ui-checkCell.isSpacer {
+  padding-left: 28px;
+}
+
+.ui-checkCell input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ui-brand);
+}
+
+/* Desktop table vs. phone pick list */
+.ui-onlyNarrow {
+  display: none;
+}
+
+/* Tap-to-select list used on phones */
+.ui-pickList {
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 16px 16px;
+  list-style: none;
+}
+
+.ui-pickItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-pickItem > .ui-cellMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-pickItem.isSelected {
+  border-color: var(--ui-brand);
+  background: var(--ui-brand-soft);
+}
+
+.ui-pickMark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1.5px solid var(--ui-border-strong);
+  border-radius: 50%;
+  color: #fff;
+}
+
+.ui-pickMark.is-box {
+  border-radius: 6px;
+}
+
+.ui-pickItem.isSelected .ui-pickMark {
+  border-color: var(--ui-brand);
+  background: var(--ui-brand);
+}
+
+.ui-pickMark svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Sticky assign bar: only when the summary panel is not beside the lists */
+.ui-assignBar {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .ui-assignLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-assignSummary {
+    position: static;
+  }
+
+  .ui-assignBar {
+    display: flex;
+  }
+}
+
+@media (max-width: 720px) {
+  .ui-onlyWide {
+    display: none;
+  }
+
+  .ui-onlyNarrow {
+    display: flex;
+  }
+
+  .ui-assignTools {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .ui-assignType {
+    width: 100%;
+  }
+
+  .ui-assignTools .ui-search {
+    width: 100%;
+  }
+
+  .ui-pickItem .ui-tag {
+    display: none;
+  }
+}
+
+/* Pager on phones: let the controls wrap instead of pushing the page sideways */
+@media (max-width: 600px) {
+  .ui-pagination {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .ui-pageControls {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+
+  .ui-pageBtn {
+    min-width: 30px;
+    padding: 0 6px;
+  }
+}

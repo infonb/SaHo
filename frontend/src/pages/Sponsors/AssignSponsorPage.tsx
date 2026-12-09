@@ -1,53 +1,59 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FiArrowLeft, FiArrowRight, FiCheck, FiMapPin, FiX } from 'react-icons/fi';
 import { getSponsors } from '../../api/sponsorApi';
 import { getStudentIds, getStudents } from '../../api/studentApi';
 import { assignSponsor } from '../../api/studentSponsorApi';
 import { getStates, getDistricts, getMandals, getVillages, getSchools } from '../../api/locationApi';
-import Avatar from '../../components/common/Avatar';
 import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import DataTable from '../../components/common/DataTable';
-import PageHeader from '../../components/common/PageHeader';
 import Pagination from '../../components/common/Pagination';
+import StudentPhoto from '../../components/common/StudentPhoto';
+import MultiSelectFilter, { csvValues } from '../../components/common/MultiSelectFilter';
+import type { FilterOption } from '../../components/common/MultiSelectFilter';
+import {
+  CellMain,
+  FilterPanel,
+  IconButton,
+  Page,
+  PageHeader,
+  RecordsHeader,
+  SearchInput,
+  Tag,
+  type Tone,
+} from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { usePagination } from '../../hooks/usePagination';
-import MultiSelectFilter, { csvValues } from '../../components/common/MultiSelectFilter';
-import type { FilterOption } from '../../components/common/MultiSelectFilter';
 import type { SponsorView, StudentView } from '../../types';
-import "../../styles/Sponsors/AssignSponsorPage.css";
-import { HiOutlineArrowLeft, HiOutlineXMark } from 'react-icons/hi2';
-import { FiArrowRight } from 'react-icons/fi';
-import { LuSearch } from 'react-icons/lu';
 
 const contribution = (value?: string | null) => {
-  if (!value) return '-';
-
+  if (!value) return '—';
   return /^\d+(\.\d+)?$/.test(value)
-    ? new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        maximumFractionDigits: 0
-      }).format(Number(value))
+    ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
+        Number(value),
+      )
     : value;
 };
 
 const orphanStatusLabel = (value?: string | null) => {
   if (!value) return 'N/A';
-  if (value === '3' || value?.toLowerCase() === 'orphan') return 'Orphan';
-  if (value === '2' || value?.toLowerCase() === 'semi orphan') return 'Semi Orphan';
-  if (value === '1' || value?.toLowerCase() === 'non-orphan') return 'Non-Orphan';
+  const v = value.toLowerCase();
+  if (v === '3' || v === 'orphan') return 'Orphan';
+  if (v === '2' || v === 'semi orphan') return 'Semi orphan';
+  if (v === '1' || v === 'non-orphan') return 'Non-orphan';
   return value;
 };
 
-const orphanStatusClass = (value?: string | null) => {
-  if (!value) return 'default';
-  const v = value.toLowerCase();
-  if (v === '3' || v === 'orphan') return 'orphan';
-  if (v === '2' || v === 'semi orphan' || v === 'semi' || v === 'single parent' || v === 'single') return 'semi';
-  return 'default';
+const orphanStatusTone = (value?: string | null): Tone => {
+  const label = orphanStatusLabel(value).toLowerCase();
+  if (label === 'orphan') return 'purple';
+  if (label.includes('semi')) return 'blue';
+  return 'gray';
 };
+
+const typeTone = (type?: string): Tone => (type === 'Organisation' ? 'purple' : 'blue');
 
 export default function AssignSponsorPage() {
   const [allStudents, setAllStudents] = useState<StudentView[]>([]);
@@ -65,7 +71,17 @@ export default function AssignSponsorPage() {
   const [loading, setLoading] = useState(true);
   const [openFilter, setOpenFilter] = useState<string | null>(null);
 
-  const filtersDefault = { search: '', gender: '', class_id: '', orphan_status: '', st_id: '', dist_id: '', mndl_id: '', vil_id: '', sch_id: '' };
+  const filtersDefault = {
+    search: '',
+    gender: '',
+    class_id: '',
+    orphan_status: '',
+    st_id: '',
+    dist_id: '',
+    mndl_id: '',
+    vil_id: '',
+    sch_id: '',
+  };
   const [pending, setPending] = useState(filtersDefault);
   const [applied, setApplied] = useState(filtersDefault);
   const [states, setStates] = useState<any[]>([]);
@@ -79,7 +95,9 @@ export default function AssignSponsorPage() {
   const { toast } = useToast();
 
   const loadSponsors = () => {
-    getSponsors().then(setSponsors).catch(() => {});
+    getSponsors()
+      .then(setSponsors)
+      .catch(() => {});
   };
 
   const loadStudents = async (nextPage = page, nextPageSize = pageSize) => {
@@ -103,7 +121,7 @@ export default function AssignSponsorPage() {
   useEffect(() => {
     loadSponsors();
     getStudents({ pageNumber: 1, pageSize: 10000 })
-      .then(data => setAllStudents(data.students))
+      .then((data) => setAllStudents(data.students))
       .catch(() => {});
   }, []);
 
@@ -113,39 +131,61 @@ export default function AssignSponsorPage() {
 
   useEffect(() => {
     let mounted = true;
-    getStates().then(data => { if (mounted) setStates(data); }).catch(() => {});
-    return () => { mounted = false; };
+    getStates()
+      .then((data) => {
+        if (mounted) setStates(data);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (!pending.st_id) { setDistricts([]); return; }
+    if (!pending.st_id) {
+      setDistricts([]);
+      return;
+    }
     const ids = csvValues(pending.st_id).map(Number).filter(Boolean);
-    Promise.all(ids.map(id => getDistricts(id)))
-      .then(results => setDistricts(Array.from(new Map(results.flat().map(d => [d.distId ?? d.dist_id, d])).values())))
+    Promise.all(ids.map((id) => getDistricts(id)))
+      .then((results) =>
+        setDistricts(Array.from(new Map(results.flat().map((d) => [d.distId ?? d.dist_id, d])).values())),
+      )
       .catch(() => setDistricts([]));
   }, [pending.st_id]);
 
   useEffect(() => {
-    if (!pending.dist_id) { setMandals([]); return; }
+    if (!pending.dist_id) {
+      setMandals([]);
+      return;
+    }
     const ids = csvValues(pending.dist_id).map(Number).filter(Boolean);
-    Promise.all(ids.map(id => getMandals(id)))
-      .then(results => setMandals(Array.from(new Map(results.flat().map(m => [m.mndlId ?? m.mndl_id, m])).values())))
+    Promise.all(ids.map((id) => getMandals(id)))
+      .then((results) =>
+        setMandals(Array.from(new Map(results.flat().map((m) => [m.mndlId ?? m.mndl_id, m])).values())),
+      )
       .catch(() => setMandals([]));
   }, [pending.dist_id]);
 
   useEffect(() => {
-    if (!pending.mndl_id) { setVillages([]); return; }
+    if (!pending.mndl_id) {
+      setVillages([]);
+      return;
+    }
     const ids = csvValues(pending.mndl_id).map(Number).filter(Boolean);
-    Promise.all(ids.map(id => getVillages(id)))
-      .then(results => setVillages(Array.from(new Map(results.flat().map(v => [v.vilId ?? v.vil_id, v])).values())))
+    Promise.all(ids.map((id) => getVillages(id)))
+      .then((results) => setVillages(Array.from(new Map(results.flat().map((v) => [v.vilId ?? v.vil_id, v])).values())))
       .catch(() => setVillages([]));
   }, [pending.mndl_id]);
 
   useEffect(() => {
-    if (!pending.vil_id) { setSchools([]); return; }
+    if (!pending.vil_id) {
+      setSchools([]);
+      return;
+    }
     const ids = csvValues(pending.vil_id).map(Number).filter(Boolean);
-    Promise.all(ids.map(id => getSchools(id)))
-      .then(results => setSchools(Array.from(new Map(results.flat().map(s => [s.schId ?? s.sch_id, s])).values())))
+    Promise.all(ids.map((id) => getSchools(id)))
+      .then((results) => setSchools(Array.from(new Map(results.flat().map((s) => [s.schId ?? s.sch_id, s])).values())))
       .catch(() => setSchools([]));
   }, [pending.vil_id]);
 
@@ -153,13 +193,10 @@ export default function AssignSponsorPage() {
     const q = sponsorSearch.trim().toLowerCase();
     const selectedTypes = csvValues(sponsorType);
 
-    return sponsors.filter(s => {
+    return sponsors.filter((s) => {
       if (selectedTypes.length > 0 && !selectedTypes.includes(s.type)) return false;
       if (!q) return true;
-      return (
-        s.sponsorName.toLowerCase().includes(q) ||
-        (s.email ?? '').toLowerCase().includes(q)
-      );
+      return s.sponsorName.toLowerCase().includes(q) || (s.email ?? '').toLowerCase().includes(q);
     });
   }, [sponsors, sponsorSearch, sponsorType]);
 
@@ -168,42 +205,42 @@ export default function AssignSponsorPage() {
 
   const sponsorTypeOptions: FilterOption[] = [
     { value: 'Individual', label: 'Individual' },
-    { value: 'Organisation', label: 'Organisation' }
+    { value: 'Organisation', label: 'Organisation' },
   ];
   const genderOptions: FilterOption[] = [
     { value: 'Male', label: 'Male' },
-    { value: 'Female', label: 'Female' }
+    { value: 'Female', label: 'Female' },
   ];
 
   const orphanOptions: FilterOption[] = [
     { value: 'Orphan', label: 'Orphan' },
-    { value: 'Non-Orphan', label: 'Non-Orphan' }
+    { value: 'Non-Orphan', label: 'Non-Orphan' },
   ];
 
   const classFilterOptions = useMemo<FilterOption[]>(
-    () => [...new Set(allStudents.map(s => s.class_id))].map(c => ({ value: c, label: c })),
-    [allStudents]
+    () => [...new Set(allStudents.map((s) => s.class_id))].map((c) => ({ value: c, label: c })),
+    [allStudents],
   );
 
   const stateOptions = useMemo<FilterOption[]>(
-    () => states.map(s => ({ value: String(s.stId ?? s.st_id), label: s.stName ?? s.st_name })),
-    [states]
+    () => states.map((s) => ({ value: String(s.stId ?? s.st_id), label: s.stName ?? s.st_name })),
+    [states],
   );
   const districtOptions = useMemo<FilterOption[]>(
-    () => districts.map(d => ({ value: String(d.distId ?? d.dist_id), label: d.distName ?? d.dist_name })),
-    [districts]
+    () => districts.map((d) => ({ value: String(d.distId ?? d.dist_id), label: d.distName ?? d.dist_name })),
+    [districts],
   );
   const mandalOptions = useMemo<FilterOption[]>(
-    () => mandals.map(m => ({ value: String(m.mndlId ?? m.mndl_id), label: m.mndlName ?? m.mndl_name })),
-    [mandals]
+    () => mandals.map((m) => ({ value: String(m.mndlId ?? m.mndl_id), label: m.mndlName ?? m.mndl_name })),
+    [mandals],
   );
   const villageOptions = useMemo<FilterOption[]>(
-    () => villages.map(v => ({ value: String(v.vilId ?? v.vil_id), label: v.vilName ?? v.vil_name })),
-    [villages]
+    () => villages.map((v) => ({ value: String(v.vilId ?? v.vil_id), label: v.vilName ?? v.vil_name })),
+    [villages],
   );
   const schoolOptions = useMemo<FilterOption[]>(
-    () => schools.map(s => ({ value: String(s.schId ?? s.sch_id), label: s.schName ?? s.sch_name })),
-    [schools]
+    () => schools.map((s) => ({ value: String(s.schId ?? s.sch_id), label: s.schName ?? s.sch_name })),
+    [schools],
   );
 
   const showDistrictFilter = csvValues(pending.st_id).length > 0;
@@ -211,17 +248,17 @@ export default function AssignSponsorPage() {
   const showVillageFilter = csvValues(pending.mndl_id).length > 0;
   const showSchoolFilter = csvValues(pending.vil_id).length > 0;
 
-  const pageIds = pageStudents.map(s => s.student_id);
+  const pageIds = pageStudents.map((s) => s.student_id);
   const allSelected = globalSelection || checkedStudents.length >= total;
-  const allPageChecked = allSelected || (pageIds.length > 0 && pageIds.every(id => checkedStudents.includes(id)));
+  const allPageChecked = allSelected || (pageIds.length > 0 && pageIds.every((id) => checkedStudents.includes(id)));
   const showSelectAllLink = allPageChecked && !allSelected;
 
   const toggleStudent = (id: number) => {
     if (globalSelection) {
       setGlobalSelection(false);
-      setCheckedStudents(prev => prev.filter(x => x !== id));
+      setCheckedStudents((prev) => prev.filter((x) => x !== id));
     } else {
-      setCheckedStudents(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+      setCheckedStudents((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
     }
   };
 
@@ -230,9 +267,9 @@ export default function AssignSponsorPage() {
       setCheckedStudents([]);
       setGlobalSelection(false);
     } else if (allPageChecked) {
-      setCheckedStudents(ids => ids.filter(id => !pageIds.includes(id)));
+      setCheckedStudents((ids) => ids.filter((id) => !pageIds.includes(id)));
     } else {
-      setCheckedStudents(ids => [...new Set([...ids, ...pageIds])]);
+      setCheckedStudents((ids) => [...new Set([...ids, ...pageIds])]);
     }
   };
 
@@ -241,101 +278,133 @@ export default function AssignSponsorPage() {
       const ids = await getStudentIds(applied);
       setCheckedStudents(ids);
       setGlobalSelection(true);
-      toast(`All ${ids.length} students matching this search are selected.`, "success");
+      toast(`All ${ids.length} students matching this search are selected.`, 'success');
     } catch {
-      toast("Failed to select all students.", "error");
+      toast('Failed to select all students.', 'error');
     }
   };
 
   const selectedStudentsPreview = useMemo(() => {
-    const map = new Map(allStudents.map(s => [s.student_id, s.full_name]));
-    return checkedStudents.map(id => ({ id, name: map.get(id) ?? `Student ${id}` }));
+    const map = new Map(allStudents.map((s) => [s.student_id, s.full_name]));
+    return checkedStudents.map((id) => ({ id, name: map.get(id) ?? `Student ${id}` }));
   }, [allStudents, checkedStudents]);
 
   const handleSponsorSelect = (sponsor: SponsorView) => {
-    setSelectedSponsor(prev => prev?.sponsor_id === sponsor.sponsor_id ? null : sponsor);
+    setSelectedSponsor((prev) => (prev?.sponsor_id === sponsor.sponsor_id ? null : sponsor));
   };
 
-  const sponsorRows = pageSponsors.map(s => [
-    <div className="idSelectCell">
+  const isPicked = (s: SponsorView) => selectedSponsor?.sponsor_id === s.sponsor_id;
+  const activeFilterCount = Object.entries(applied).filter(([key, value]) => key !== 'search' && value).length;
+  const selectionCount = allSelected ? total : checkedStudents.length;
+  const canAssign = !!selectedSponsor && checkedStudents.length > 0;
+
+  const applyFilters = () => {
+    setApplied({ ...pending });
+    setPage(1);
+    setOpenFilter(null);
+  };
+  const clearFilters = () => {
+    setPending(filtersDefault);
+    setApplied(filtersDefault);
+    setOpenFilter(null);
+    setPage(1);
+  };
+  const clearSelection = () => {
+    setCheckedStudents([]);
+    setGlobalSelection(false);
+  };
+
+  const filterSelect = (
+    key: string,
+    label: string,
+    value: string,
+    options: FilterOption[],
+    onChange: (value: string) => void,
+    disabled = false,
+  ) => (
+    <MultiSelectFilter
+      filterKey={key}
+      label={label}
+      value={value}
+      options={options}
+      openFilter={openFilter}
+      setOpenFilter={setOpenFilter}
+      disabled={disabled}
+      onChange={onChange}
+    />
+  );
+
+  const sponsorAvatar = (s: SponsorView, size: 'sm' | 'md' = 'sm') => (
+    <StudentPhoto name={s.sponsorName} src={s.image_url} size={size} />
+  );
+
+  const sponsorRows = pageSponsors.map((s) => [
+    <div className="ui-checkCell">
       <input
         type="radio"
-         className="sponsor-radio"
-        checked={selectedSponsor?.sponsor_id === s.sponsor_id}
+        name="assign-sponsor"
+        aria-label={`Choose ${s.sponsorName}`}
+        checked={isPicked(s)}
         onChange={() => handleSponsorSelect(s)}
-        onClick={e => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       />
-      <span className="studentIdCell">{s.sponsor_id}</span>
+      <span>{s.sponsor_id}</span>
     </div>,
-    <div className="rowFlex sponsorCell">
-      <Avatar name={s.sponsorName} size="md" />
-      <div className="tableCellStack sponsorCellStack">
-        <span className="cellTopText studentNameCell" title={s.sponsorName}>{s.sponsorName}</span>
-        <span className="cellSubText">{s.email ?? ''}</span>
-      </div>
-    </div>,
-    <div><span className={`typeBadge ${s.type === 'Organisation' ? 'organisation' : 'individual'}`}>{s.type}</span></div>,
-    <div>{contribution(s.contrib)}</div>,
-    <div>{s.students_count ?? 0}</div>
+    <CellMain
+      avatar={sponsorAvatar(s)}
+      title={<span title={s.sponsorName}>{s.sponsorName}</span>}
+      sub={s.email || null}
+    />,
+    <Tag tone={typeTone(s.type)}>{s.type}</Tag>,
+    <span className="ui-num">{contribution(s.contrib)}</span>,
+    <span className="ui-num">{s.students_count ?? 0}</span>,
   ]);
 
-  const studentRows = pageStudents.map(s => [
-    <div className="idSelectCell">
-      <input type="checkbox" checked={checkedStudents.includes(s.student_id)} onChange={() => toggleStudent(s.student_id)} onClick={e => e.stopPropagation()} />
-      <span className="studentIdCell">{s.student_id}</span>
-    </div>,
-    <div className="rowFlex studentCell">
-      <Avatar name={s.full_name} size="md" />
-      <div className="tableCellStack studentCellStack">
-        <span className="cellTopText studentNameCell" title={s.full_name}>{s.full_name}</span>
-        <span className="cellSubText">{s.gender}</span>
-      </div>
-    </div>,
-    <div>{s.class_id}</div>,
-    <div className="tableCellStack">
-      <div className="cellTopText" title={s.sch_name || 'N/A'}>{s.sch_name || 'N/A'}</div>
-      <div className="cellSubText" title={[s.vil_name, s.dist_name].filter(Boolean).join(', ') || '-'}>
-        <span className="cellIconInline" aria-hidden>
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M12 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </span>
-        {[s.vil_name, s.dist_name].filter(Boolean).join(", ") || "-"}
-      </div>
-    </div>,
-    <div className="orphanStatusCell">
-      <span className={`orphanStatusBadge ${orphanStatusClass(s.orphan_status)}`}>
-        {orphanStatusLabel(s.orphan_status)}
-      </span>
-    </div>,
-    s.sponsor_id ? (
-      <div title={s.sponsorName ?? '--'}>
-        {s.sponsorName ? (
-          <Avatar name={s.sponsorName} size="md" />
-        ) : (
-          <div className="avatar md">--</div>
-        )}
-      </div>
-    ) : (
-      <div title="--">
-        <div className="avatar md">--</div>
-      </div>
-    )
-  ]);
+  const studentRows = pageStudents.map((s) => {
+    const location = [s.vil_name, s.dist_name].filter(Boolean).join(', ');
+    return [
+      <div className="ui-checkCell">
+        <input
+          type="checkbox"
+          aria-label={`Select ${s.full_name}`}
+          checked={checkedStudents.includes(s.student_id)}
+          onChange={() => toggleStudent(s.student_id)}
+          onClick={(e) => e.stopPropagation()}
+        />
+        <span>{s.student_id}</span>
+      </div>,
+      <CellMain
+        avatar={<StudentPhoto name={s.full_name} src={s.image_url} size="sm" />}
+        title={<span title={s.full_name}>{s.full_name || 'Unnamed student'}</span>}
+        sub={s.gender}
+      />,
+      <span>{s.class_id || '—'}</span>,
+      <CellMain
+        plain
+        title={<span title={s.sch_name}>{s.sch_name || '—'}</span>}
+        sub={
+          location ? (
+            <>
+              <FiMapPin aria-hidden="true" />
+              {location}
+            </>
+          ) : null
+        }
+      />,
+      <Tag tone={orphanStatusTone(s.orphan_status)}>{orphanStatusLabel(s.orphan_status)}</Tag>,
+      s.sponsorName ? <span title={s.sponsorName}>{s.sponsorName}</span> : <span className="ui-muted">None yet</span>,
+    ];
+  });
 
   const confirmAssign = async () => {
     if (!selectedSponsor || checkedStudents.length === 0) return;
 
     try {
       const createdBy = String(user?.user_id ?? 1);
-      await Promise.all(
-        checkedStudents.map(stdId => assignSponsor(stdId, selectedSponsor.sponsor_id, createdBy))
-      );
+      await Promise.all(checkedStudents.map((stdId) => assignSponsor(stdId, selectedSponsor.sponsor_id, createdBy)));
       toast('Sponsor assigned successfully.', 'success');
       setConfirmOpen(false);
-      setCheckedStudents([]);
-      setGlobalSelection(false);
+      clearSelection();
       setSelectedSponsor(null);
       loadSponsors();
       loadStudents(page, pageSize);
@@ -344,61 +413,124 @@ export default function AssignSponsorPage() {
     }
   };
 
-  return (
-    <div className="assign-page">
-      <PageHeader
-        title="Assign Sponsor to Students"
-        actions={<Button variant="outline" className="clearbtn" onClick={() => nav(-1)}>  <HiOutlineArrowLeft size={15} style={{ marginRight: "6px" }} />Back</Button>}
-      />
-      
-      <div className="assignGrid">
-        <div className="assignStack">
-          <div className="student-table-section sponsorRecordsPanel sponsorTableSection">
-            <div className="table-header">
-              <h3 className="table-title">Select Sponsor</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: 160 }}>
-                  <MultiSelectFilter
-                    filterKey="sponsor_type"
-                    label="All Types"
-                    value={sponsorType}
-                    options={sponsorTypeOptions}
-                    openFilter={openFilter}
-                    setOpenFilter={setOpenFilter}
-                    onChange={setSponsorType}
-                  />
-                </div>
-                <div className="filter-search-wrapper" style={{ width: 320 }}>
-                  <LuSearch className="search-icon" size={18} />
-                  <input
-                    className="filter-search-input"
-                    placeholder="Search sponsors..."
-                    value={sponsorSearch}
-                    onChange={e => setSponsorSearch(e.target.value)}
-                  />
-                </div>
-              </div>
+  const summary = (
+    <aside className="ui-card ui-assignSummary" aria-label="Assignment summary">
+      <div className="ui-assignSection">
+        <h2 className="ui-assignHeading">Sponsor</h2>
+        {selectedSponsor ? (
+          <div className="ui-assignPicked">
+            <CellMain
+              avatar={sponsorAvatar(selectedSponsor, 'md')}
+              title={selectedSponsor.sponsorName}
+              sub={[selectedSponsor.type, selectedSponsor.nationality].filter(Boolean).join(' · ')}
+            />
+            <div className="ui-assignAmount">
+              <span>Contribution</span>
+              <strong>{contribution(selectedSponsor.contrib)}</strong>
             </div>
+          </div>
+        ) : (
+          <p className="ui-assignHint">Pick a sponsor from step 1.</p>
+        )}
+      </div>
 
+      <div className="ui-assignSection">
+        <h2 className="ui-assignHeading">
+          Students <span className="ui-countBadge">{selectionCount}</span>
+        </h2>
+        {checkedStudents.length === 0 ? (
+          <p className="ui-assignHint">Tick students in step 2 to add them here.</p>
+        ) : (
+          <ul className="ui-assignList">
+            {selectedStudentsPreview.map((s) => (
+              <li key={s.id}>
+                <span className="ui-assignListId">{s.id}</span>
+                <span className="ui-assignListName" title={s.name}>
+                  {s.name}
+                </span>
+                <IconButton label={`Remove ${s.name}`} onClick={() => toggleStudent(s.id)}>
+                  <FiX />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="ui-assignSection">
+        <Button className="ui-assignBtn" disabled={!canAssign} onClick={() => setConfirmOpen(true)}>
+          Assign sponsor <FiArrowRight />
+        </Button>
+        <p className="ui-assignHint">The students will be linked to this sponsor. You can reassign later.</p>
+      </div>
+    </aside>
+  );
+
+  return (
+    <Page>
+      <PageHeader
+        eyebrow="Sponsors"
+        title="Assign a sponsor"
+        subtitle="Choose a sponsor, tick the students they will support, then assign."
+        actions={
+          <Button variant="secondary" onClick={() => nav(-1)}>
+            <FiArrowLeft /> Back
+          </Button>
+        }
+      />
+
+      <div className="ui-assignLayout">
+        <div className="ui-assignMain">
+          <section className="ui-card">
+            <RecordsHeader
+              title="1 · Choose a sponsor"
+              count={visibleSponsors.length}
+              actions={
+                <div className="ui-assignTools">
+                  <div className="ui-assignType">
+                    {filterSelect('sponsor_type', 'All types', sponsorType, sponsorTypeOptions, setSponsorType)}
+                  </div>
+                  <SearchInput value={sponsorSearch} onChange={setSponsorSearch} placeholder="Search sponsors" />
+                </div>
+              }
+            />
+            <div className="ui-onlyWide">
               <DataTable
-                loading={loading}
+                loading={loading && sponsors.length === 0}
+                emptyText="No sponsors match this search."
                 columns={[
-                  
-                  { key: 'id', label: (<div className="idSelectCell header"><div style={{ width: '13px', height: '13px' }} aria-hidden="true" /><span>ID</span></div>)},
-                    
-
+                  { key: 'id', label: <div className="ui-checkCell isSpacer">ID</div>, width: '96px' },
                   { key: 's', label: 'Sponsor' },
-                  { key: 't', label: 'Type' },
-                  { key: 'c', label: 'Contribution' },
-                  { key: 'st', label: 'Students Sponsored' }
+                  { key: 't', label: 'Type', width: '140px' },
+                  { key: 'c', label: 'Contribution', width: '140px' },
+                  { key: 'st', label: 'Students', width: '100px' },
                 ]}
-              rows={sponsorRows}
-              onRowClick={(index) => setSelectedSponsor(pageSponsors[index] ?? null)}
-              rowClassName={(index) => {
-                const sponsor = pageSponsors[index];
-                return `studentTableRow${sponsor && selectedSponsor?.sponsor_id === sponsor.sponsor_id ? ' isSelected' : ''}`;
-              }}
-              footer={
+                rows={sponsorRows}
+                onRowClick={(index) => setSelectedSponsor(pageSponsors[index] ?? null)}
+                rowClassName={(index) => (pageSponsors[index] && isPicked(pageSponsors[index]) ? 'isSelected' : '')}
+              />
+            </div>
+            <ul className="ui-pickList ui-onlyNarrow">
+              {pageSponsors.length === 0 ? <li className="ui-assignHint">No sponsors match this search.</li> : null}
+              {pageSponsors.map((s) => (
+                <li key={s.sponsor_id}>
+                  <button
+                    type="button"
+                    className={`ui-pickItem${isPicked(s) ? ' isSelected' : ''}`}
+                    aria-pressed={isPicked(s)}
+                    onClick={() => handleSponsorSelect(s)}
+                  >
+                    <CellMain avatar={sponsorAvatar(s)} title={s.sponsorName} sub={contribution(s.contrib)} />
+                    <Tag tone={typeTone(s.type)}>{s.type}</Tag>
+                    <span className="ui-pickMark" aria-hidden="true">
+                      {isPicked(s) ? <FiCheck /> : null}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {visibleSponsors.length > 0 ? (
+              <div className="ui-tableFooter">
                 <Pagination
                   total={visibleSponsors.length}
                   page={sponsorPager.page}
@@ -406,372 +538,204 @@ export default function AssignSponsorPage() {
                   onChange={sponsorPager.setPage}
                   onPageSizeChange={sponsorPager.setPageSize}
                 />
-              }
-            />
-          </div>
-
-          <div className="student-table-section studentRecordsPanel">
-            <div className="table-header">
-              <h3 className="table-title">Select Students</h3>
-            </div>
-
-            <div className="student-filters-section">
-              <p className="filters-name-tag">Filters</p>
-              <div className="container-fluid">
-                <div className="row g-3">
-                  <div className="col-2">
-                    <MultiSelectFilter
-                      filterKey="gender"
-                      label="All Gender"
-                      value={pending.gender}
-                      options={genderOptions}
-                      openFilter={openFilter}
-                      setOpenFilter={setOpenFilter}
-                      onChange={(value) =>
-                        setPending({ ...pending, gender: value })
-                      }
-                    />
-                  </div>
-                  <div className="col-2">
-                    <MultiSelectFilter
-                      filterKey="orphan"
-                      label="Orphan Status"
-                      value={pending.orphan_status}
-                      options={orphanOptions}
-                      openFilter={openFilter}
-                      setOpenFilter={setOpenFilter}
-                      onChange={(value) =>
-                        setPending({ ...pending, orphan_status: value })
-                      }
-                    />
-                  </div>
-                  <div className="col-2">
-                    <MultiSelectFilter
-                      filterKey="class"
-                      label="All Classes"
-                      value={pending.class_id}
-                      options={classFilterOptions}
-                      openFilter={openFilter}
-                      setOpenFilter={setOpenFilter}
-                      onChange={(value) =>
-                        setPending({ ...pending, class_id: value })
-                      }
-                    />
-                  </div>
-                  <div className="col-2">
-                    <MultiSelectFilter
-                      filterKey="state"
-                      label="All States"
-                      value={pending.st_id}
-                      options={stateOptions}
-                      openFilter={openFilter}
-                      setOpenFilter={setOpenFilter}
-                      onChange={(value) =>
-                        setPending({
-                          ...pending,
-                          st_id: value,
-                          dist_id: '',
-                          mndl_id: '',
-                          vil_id: '',
-                          sch_id: ''
-                        })
-                      }
-                    />
-                  </div>
-                  <div className="col-4">
-                    <div className="filter-search-wrapper">
-                      <LuSearch className="search-icon" size={18} />
-                      <input
-                        className="filter-search-input"
-                        placeholder="Search students by name, ID..."
-                        value={pending.search}
-                        onChange={e => setPending({ ...pending, search: e.target.value })}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="row g-3 mt-1">
-                  {showDistrictFilter ? (
-                    <div className="col-2">
-                      <MultiSelectFilter
-                        filterKey="district"
-                        label="All Districts"
-                        value={pending.dist_id}
-                        options={districtOptions}
-                        openFilter={openFilter}
-                        setOpenFilter={setOpenFilter}
-                        onChange={(value) =>
-                          setPending({
-                            ...pending,
-                            dist_id: value,
-                            mndl_id: '',
-                            vil_id: '',
-                            sch_id: ''
-                          })
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <div className="col-2" />
-                  )}
-                  {showMandalFilter ? (
-                    <div className="col-2">
-                      <MultiSelectFilter
-                        filterKey="mandal"
-                        label="All Mandals"
-                        value={pending.mndl_id}
-                        options={mandalOptions}
-                        openFilter={openFilter}
-                        setOpenFilter={setOpenFilter}
-                        onChange={(value) =>
-                          setPending({
-                            ...pending,
-                            mndl_id: value,
-                            vil_id: '',
-                            sch_id: ''
-                          })
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <div className="col-2" />
-                  )}
-                  {showVillageFilter ? (
-                    <div className="col-2">
-                      <MultiSelectFilter
-                        filterKey="village"
-                        label="All Villages"
-                        value={pending.vil_id}
-                        options={villageOptions}
-                        openFilter={openFilter}
-                        setOpenFilter={setOpenFilter}
-                        onChange={(value) =>
-                          setPending({
-                            ...pending,
-                            vil_id: value,
-                            sch_id: ''
-                          })
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <div className="col-2" />
-                  )}
-                  {showSchoolFilter ? (
-                    <div className="col-2">
-                      <MultiSelectFilter
-                        filterKey="school"
-                        label="All Schools"
-                        value={pending.sch_id}
-                        options={schoolOptions}
-                        openFilter={openFilter}
-                        setOpenFilter={setOpenFilter}
-                        onChange={(value) =>
-                          setPending({
-                            ...pending,
-                            sch_id: value,
-                          })
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <div className="col-2" />
-                  )}
-                   <div className="col-2" />
-                  <div className="col-2" style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
-                    <button
-                      className="clearbtn"
-                      onClick={() => {
-                        setPending(filtersDefault);
-                        setApplied(filtersDefault);
-                        setOpenFilter(null);
-                        setPage(1);
-                      }}>
-                      <HiOutlineXMark className="filterBtnIcon" />
-                      Clear
-                    </button>
-                    <button
-                      className="gobtn"
-                      onClick={() => {
-                        setApplied({ ...pending });
-                        setPage(1);
-                        setOpenFilter(null);
-                      }}
-                    >
-                      <FiArrowRight className="filterBtnIcon" />
-                      Go
-                    </button>
-                  </div>
-                </div>
               </div>
-            </div>
+            ) : null}
+          </section>
 
-            <div className={`bulkToolbarShell ${checkedStudents.length > 0 || globalSelection ? 'isActive' : ''}`} aria-hidden={checkedStudents.length === 0 && !globalSelection}>
-              <div className="selectHeaderRow studentBulkToolbar">
-                <div className="bulkToolbarInfo">
-                  {allSelected ? (
-                    <>
-                      <span className="selected-count">
-                        All {total} students matching this search are selected.
-                      </span>
-                      <button className="clearSelectionLink" onClick={() => { setCheckedStudents([]); setGlobalSelection(false); }}>
-                        Clear selection
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <span className="selected-count">
-                        Selected {checkedStudents.length} of {total}
-                      </span>
-                      {showSelectAllLink ? (
-                        <button className="selectAllLink" onClick={selectAllMatchingStudents}>
-                          Select all {total} students matching this search
-                        </button>
-                      ) : null}
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <DataTable
-              loading={loading}
-              columns={[
-                { key: 'id', label: <div className={`idSelectCell header${allPageChecked ? ' isSelectedHeader' : ''}`}><input type="checkbox" checked={allPageChecked} onChange={togglePage} onClick={e => e.stopPropagation()} /><span>ID</span></div>, width: '92px' },
-                { key: 's', label: 'Student', width: '260px' },
-                { key: 'class', label: 'Class', width: '88px' },
-                { key: 'sch', label: 'School',  width: '235px' },
-                { key: 'orphan', label: 'Orphan Status', width: '120px' },
-                { key: 'cur', label: 'Sponsor', width: '120px' }
-              ]}
-              rows={studentRows}
-              onRowClick={(index) => toggleStudent(pageStudents[index].student_id)}
-              rowClassName={(index) => {
-                const student = pageStudents[index];
-                return `studentTableRow${student && checkedStudents.includes(student.student_id) ? ' isSelected' : ''}`;
-              }}
-            />
-
-            <Pagination
-              total={total}
-              page={page}
-              pageSize={pageSize}
-              onChange={setPage}
-              onPageSizeChange={(nextPageSize: number) => {
-                setPageSize(nextPageSize);
-                setPage(1);
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="assign-summary-sticky">
-          <div className="panel assign-summary-panel">
-            <div className="assignStepHead" style={{ marginBottom: 10 }}>
-          </div>
-
-          <div className="assignSummarySection">
-            
-            <h3 className="panelTitle" style={{ margin: 0, position: 'relative', bottom: '10px' }}>
-              Selected Sponsor
-            </h3>
-            {selectedSponsor ? (
-              <div className="assignSummaryCard">
-                <div className="assignSummaryPill">
-                  <Avatar name={selectedSponsor.sponsorName} size="lg" />
-                  <div style={{ minWidth: 0 }}>
-                    <div className="strong">{selectedSponsor.sponsorName}</div>
-                    <div className="sub">{selectedSponsor.type} • {selectedSponsor.nationality}</div>
-                    <div className="sub" style={{ marginTop: 6 }}>
-                      Contribution <span style={{ fontWeight: 900, color: 'var(--green)' }}>{contribution(selectedSponsor.contrib)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="assignSummaryEmpty" style={{ padding: 12 }}>No sponsor selected yet</div>
-            )}
-          </div>
-
-          <div className="assignDivider" />
-
-          <div className="assignSummarySection assignSelectedStudentsSection">
-            <h3 className="panelTitle" style={{ margin: 0, position: 'relative', bottom: '5px' }}>
-              Selected Students
-            </h3>
-            <div className="rowFlex" style={{ gap: 10 }}>
-              <div style={{ fontWeight: 800, fontSize: 13,color:'grey'}}>{checkedStudents.length} Selected</div>
-            </div>
-
-            <div className="assignSelectedStudentsList">
-              {checkedStudents.length === 0 ? (
-                <div className="assignSummaryEmpty assignSummaryEmptyCompact">
-                  <svg viewBox="0 0 200 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                    <rect x="40" y="24" width="120" height="112" rx="14" fill="var(--green-bg)" stroke="var(--green-border)" />
-                    <rect x="62" y="52" width="76" height="10" rx="5" fill="var(--green)" opacity=".35" />
-                    <rect x="62" y="74" width="56" height="10" rx="5" fill="var(--green)" opacity=".28" />
-                    <rect x="62" y="96" width="66" height="10" rx="5" fill="var(--green)" opacity=".22" />
-                    <circle cx="54" cy="57" r="6" fill="var(--green)" opacity=".55" />
-                    <circle cx="54" cy="79" r="6" fill="var(--green)" opacity=".45" />
-                    <circle cx="54" cy="101" r="6" fill="var(--green)" opacity=".35" />
-                  </svg>
-                  <div style={{ fontWeight: 900, color: 'var(--color-text2)' }}>No students selected yet</div>
-                  <div className="sub">Select students from the list to assign this sponsor.</div>
-                </div>
-              ) : (
-                <div className="assignSelectedStudentsScroll">
-                  {selectedStudentsPreview.map(s => (
-                    <div key={s.id} className="assignSelectedStudentRow">
-                      <span className="studentIdPlain">{s.id}</span>
-                      <span className="assignSummaryStudentName" title={s.name}>{s.name}</span>
-                      <button type="button" className="studentWizardClose" onClick={() => toggleStudent(s.id)}
-                        aria-label={`Remove student ${s.id}`}
-                      >
-            
-            <HiOutlineXMark/>
-          </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <Button
-
-            variant="success"
-            className="btnGreen"
-            style={{ width: '100%', marginTop: 12 }}
-            disabled={!selectedSponsor || checkedStudents.length === 0}
-            onClick={() => setConfirmOpen(true)}
+          <FilterPanel
+            activeCount={activeFilterCount}
+            onApply={applyFilters}
+            onClear={clearFilters}
+            search={
+              <SearchInput
+                value={pending.search}
+                onChange={(value) => setPending({ ...pending, search: value })}
+                onSubmit={applyFilters}
+                placeholder="Search students by name or ID"
+              />
+            }
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%' }}>
-              <span>Assign Now</span>
-              
-              <FiArrowRight className="filterBtnIcon" />
-            </span>
-          </Button>
+            {filterSelect('gender', 'Gender', pending.gender, genderOptions, (value) =>
+              setPending({ ...pending, gender: value }),
+            )}
+            {filterSelect('orphan', 'Family status', pending.orphan_status, orphanOptions, (value) =>
+              setPending({ ...pending, orphan_status: value }),
+            )}
+            {filterSelect('class', 'Class', pending.class_id, classFilterOptions, (value) =>
+              setPending({ ...pending, class_id: value }),
+            )}
+            {filterSelect('state', 'State', pending.st_id, stateOptions, (value) =>
+              setPending({ ...pending, st_id: value, dist_id: '', mndl_id: '', vil_id: '', sch_id: '' }),
+            )}
+            {filterSelect(
+              'district',
+              'District',
+              pending.dist_id,
+              districtOptions,
+              (value) => setPending({ ...pending, dist_id: value, mndl_id: '', vil_id: '', sch_id: '' }),
+              !showDistrictFilter,
+            )}
+            {filterSelect(
+              'mandal',
+              'Mandal',
+              pending.mndl_id,
+              mandalOptions,
+              (value) => setPending({ ...pending, mndl_id: value, vil_id: '', sch_id: '' }),
+              !showMandalFilter,
+            )}
+            {filterSelect(
+              'village',
+              'Village',
+              pending.vil_id,
+              villageOptions,
+              (value) => setPending({ ...pending, vil_id: value, sch_id: '' }),
+              !showVillageFilter,
+            )}
+            {filterSelect(
+              'school',
+              'School',
+              pending.sch_id,
+              schoolOptions,
+              (value) => setPending({ ...pending, sch_id: value }),
+              !showSchoolFilter,
+            )}
+          </FilterPanel>
 
-            <div className="toast assignSummaryToast" style={{ marginTop: 12, position: 'static' }}>
-              Once assigned, the selected students will be linked to the sponsor. You can reassign later if needed.
+          <section className="ui-card">
+            <RecordsHeader title="2 · Choose students" count={total} busy={loading && pageStudents.length > 0} />
+
+            {checkedStudents.length > 0 || globalSelection ? (
+              <div className="ui-bulkBar" role="region" aria-label="Selection">
+                <div className="ui-bulkInfo">
+                  <strong>
+                    {allSelected ? `All ${total} matching students selected` : `${checkedStudents.length} selected`}
+                  </strong>
+                  {showSelectAllLink ? (
+                    <button type="button" className="ui-textBtn" onClick={selectAllMatchingStudents}>
+                      Select all {total} matching students
+                    </button>
+                  ) : null}
+                  <button type="button" className="ui-textBtn" onClick={clearSelection}>
+                    Clear selection
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="ui-onlyWide">
+              <DataTable
+                loading={loading}
+                loadingRowCount={Math.min(pageSize, 10)}
+                emptyText={
+                  activeFilterCount || applied.search ? 'No students match these filters.' : 'No students yet.'
+                }
+                emptyAction={
+                  activeFilterCount || applied.search ? (
+                    <Button size="sm" variant="secondary" type="button" onClick={clearFilters}>
+                      Clear filters
+                    </Button>
+                  ) : undefined
+                }
+                columns={[
+                  {
+                    key: 'id',
+                    label: (
+                      <div className="ui-checkCell">
+                        <input
+                          type="checkbox"
+                          aria-label="Select all on this page"
+                          checked={allPageChecked && pageIds.length > 0}
+                          onChange={togglePage}
+                        />
+                        <span>ID</span>
+                      </div>
+                    ),
+                    width: '96px',
+                  },
+                  { key: 's', label: 'Student', width: '230px' },
+                  { key: 'class', label: 'Class', width: '80px' },
+                  { key: 'sch', label: 'School', width: '240px' },
+                  { key: 'orphan', label: 'Family status', width: '140px' },
+                  { key: 'cur', label: 'Current sponsor', width: '160px' },
+                ]}
+                rows={studentRows}
+                onRowClick={(index) => pageStudents[index] && toggleStudent(pageStudents[index].student_id)}
+                rowClassName={(index) =>
+                  pageStudents[index] && checkedStudents.includes(pageStudents[index].student_id) ? 'isSelected' : ''
+                }
+              />
             </div>
-          </div>
+            <ul className="ui-pickList ui-onlyNarrow">
+              {!loading && pageStudents.length === 0 ? (
+                <li className="ui-assignHint">No students match these filters.</li>
+              ) : null}
+              {pageStudents.map((s) => {
+                const picked = checkedStudents.includes(s.student_id);
+                return (
+                  <li key={s.student_id}>
+                    <button
+                      type="button"
+                      className={`ui-pickItem${picked ? ' isSelected' : ''}`}
+                      aria-pressed={picked}
+                      onClick={() => toggleStudent(s.student_id)}
+                    >
+                      <CellMain
+                        avatar={<StudentPhoto name={s.full_name} src={s.image_url} size="sm" />}
+                        title={s.full_name || 'Unnamed student'}
+                        sub={[s.class_id ? `Class ${s.class_id}` : null, s.sch_name].filter(Boolean).join(' · ')}
+                      />
+                      <Tag tone={orphanStatusTone(s.orphan_status)}>{orphanStatusLabel(s.orphan_status)}</Tag>
+                      <span className="ui-pickMark is-box" aria-hidden="true">
+                        {picked ? <FiCheck /> : null}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {total > 0 ? (
+              <div className="ui-tableFooter">
+                <Pagination
+                  total={total}
+                  page={page}
+                  pageSize={pageSize}
+                  onChange={setPage}
+                  onPageSizeChange={(nextPageSize: number) => {
+                    setPageSize(nextPageSize);
+                    setPage(1);
+                  }}
+                />
+              </div>
+            ) : null}
+          </section>
         </div>
+
+        {summary}
       </div>
 
-     <ConfirmModal
-  open={confirmOpen}
-  onClose={() => setConfirmOpen(false)}
-  onConfirm={confirmAssign}
-  title="Confirm Assignment"
-  icon="Assign"
-  confirmLabel="Yes, Assign"
-  danger={false}
-  cancelDanger={true}
-   message={`Assign ${allSelected ? total : checkedStudents.length} students to ${selectedSponsor?.sponsorName}?`}
-/>
-    </div>
+      <div className="ui-saveBar ui-assignBar" role="region" aria-label="Assign sponsor">
+        <div className="ui-saveBarText">
+          <b>{selectedSponsor ? selectedSponsor.sponsorName : 'No sponsor chosen'}</b>
+          <span>
+            {selectionCount} student{selectionCount === 1 ? '' : 's'} selected
+          </span>
+        </div>
+        <Button disabled={!canAssign} onClick={() => setConfirmOpen(true)}>
+          Assign <FiArrowRight />
+        </Button>
+      </div>
+
+      <ConfirmModal
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={confirmAssign}
+        title="Assign sponsor?"
+        icon="Assign"
+        confirmLabel="Yes, assign"
+        danger={false}
+        cancelDanger={true}
+        message={`Link ${selectionCount} student${selectionCount === 1 ? '' : 's'} to ${selectedSponsor?.sponsorName}?`}
+      />
+    </Page>
   );
 }
-
-

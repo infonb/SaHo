@@ -260,11 +260,7 @@ export default function AdminsPage() {
               placeholder="name@example.com"
             />
           </FormField>
-          <FormField
-            inputId="admin-password"
-            label={editing ? 'New password' : 'Password *'}
-            hint={editing ? 'Leave blank to keep the current password.' : undefined}
-          >
+          <FormField inputId="admin-password" label={editing ? 'New password' : 'Password *'}>
             <div className="ui-inputGroup">
               <input
                 id="admin-password"

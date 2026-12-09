@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import Avatar from '../../components/common/Avatar';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import StudentPhoto from '../../components/common/StudentPhoto';
-import Modal from '../../components/common/Modal';
-import { Alert } from '../../components/ui';
 import {
   FormField as KitField,
   FormSection as KitSection,
@@ -13,8 +11,9 @@ import {
   inputClass,
   toSelectOptions,
 } from '../../components/form';
-import { FiSearch, FiTrash2, FiX } from 'react-icons/fi';
-import { LuCamera, LuImage, LuSchool, LuUpload, LuUser } from 'react-icons/lu';
+import { PhotoPicker } from '../../components/form/PhotoPicker';
+import { FiSearch, FiX } from 'react-icons/fi';
+import { LuImage, LuSchool, LuUser } from 'react-icons/lu';
 
 export interface StudentFormState {
   first_name: string;
@@ -208,12 +207,6 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
     touchedFields,
     guardianSubmitAttempted = false,
   } = props;
-  const [cameraOpen, setCameraOpen] = useState(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
 
   if (!form || !set) return null;
   const readOnly = isViewMode(mode);
@@ -256,8 +249,6 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
     form.father_is_guardian === 'Yes' ? 'father' : form.mother_is_guardian === 'Yes' ? 'mother' : null;
   const guardianOccupationDisplay =
     occupationOptions.find(([value]) => String(value) === String(form.occ))?.[1] ?? form.occ;
-  const MIN_IMAGE_BYTES = 5 * 1024;
-  const MAX_IMAGE_BYTES = 1 * 1024 * 1024;
   const viewLabel = (label: string) => (readOnly ? label.replace(/\*/g, '') : label);
   const shouldShowFieldError = (key: keyof StudentFormState) => {
     if (!errors[key]) return false;
@@ -362,178 +353,6 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
       )}
     </FormSection>
   );
-
-  const stopCamera = () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-  };
-
-  useEffect(() => {
-    if (readOnly || !cameraOpen) return;
-    if (capturedUrl) return;
-
-    let cancelled = false;
-    setCameraError(null);
-
-    const start = async () => {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) {
-          setCameraError('Camera is not supported in this browser.');
-          return;
-        }
-        stopCamera();
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.muted = true;
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-        }
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : 'Unable to access camera';
-        setCameraError(msg);
-      }
-    };
-
-    start();
-    return () => {
-      cancelled = true;
-      stopCamera();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cameraOpen, capturedUrl, readOnly]);
-
-  useEffect(() => {
-    return () => {
-      if (capturedUrl) URL.revokeObjectURL(capturedUrl);
-    };
-  }, [capturedUrl]);
-
-  const handlePhoto = (e: ChangeEvent<HTMLInputElement>) => {
-    if (readOnly) return;
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size < MIN_IMAGE_BYTES || file.size > MAX_IMAGE_BYTES) {
-      setUploadError('Upload photo size must be between 5KB and 1MB.');
-      e.target.value = '';
-      return;
-    }
-
-    setUploadError(null);
-
-    // Avoid leaking blob URLs when re-uploading.
-    if (form.image_url?.startsWith('blob:')) {
-      try {
-        URL.revokeObjectURL(form.image_url);
-      } catch {
-        /* ignore */
-      }
-    }
-
-    if (chooseImage) chooseImage(file);
-    else set('image_url', URL.createObjectURL(file));
-    e.target.value = '';
-  };
-
-  const capturePhoto = async () => {
-    if (readOnly) return;
-    const v = videoRef.current;
-    if (!v || !v.videoWidth || !v.videoHeight) return;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = v.videoWidth;
-    canvas.height = v.videoHeight;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-
-    const makeBlob = (q: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', q));
-    let blob = await makeBlob(0.92);
-    if (!blob) return;
-    if (blob.size > MAX_IMAGE_BYTES) {
-      for (const q of [0.85, 0.78, 0.7, 0.62, 0.55, 0.48, 0.4]) {
-        const b = await makeBlob(q);
-        if (!b) continue;
-        blob = b;
-        if (blob.size <= MAX_IMAGE_BYTES) break;
-      }
-    }
-    if (blob.size > MAX_IMAGE_BYTES) {
-      setCameraError('Captured photo is too large (max 1MB). Please try again or use upload.');
-      return;
-    }
-
-    stopCamera();
-    if (capturedUrl) URL.revokeObjectURL(capturedUrl);
-    setCapturedUrl(URL.createObjectURL(blob));
-  };
-
-  const openCamera = () => {
-    if (readOnly) return;
-    if (capturedUrl) {
-      URL.revokeObjectURL(capturedUrl);
-      setCapturedUrl(null);
-    }
-    setUploadError(null);
-    setCameraError(null);
-    setCameraOpen(true);
-  };
-
-  const closeCamera = () => {
-    stopCamera();
-    if (capturedUrl) {
-      URL.revokeObjectURL(capturedUrl);
-      setCapturedUrl(null);
-    }
-    setCameraOpen(false);
-  };
-
-  const useCapturedPhoto = async () => {
-    if (!capturedUrl) return;
-    setUploadError(null);
-
-    const response = await fetch(capturedUrl);
-    const blob = await response.blob();
-    if (chooseImage) {
-      chooseImage(blob);
-    } else {
-      set('image_url', capturedUrl);
-    }
-
-    setCapturedUrl(null);
-    setCameraOpen(false);
-  };
-
-  const clearPhoto = () => {
-    if (readOnly) return;
-    setUploadError(null);
-    if (form.image_url?.startsWith('blob:')) {
-      try {
-        URL.revokeObjectURL(form.image_url);
-      } catch {
-        /* ignore */
-      }
-    }
-    clearImage?.();
-    set('image_url', '');
-  };
-
-  const retakePhoto = () => {
-    if (capturedUrl) {
-      URL.revokeObjectURL(capturedUrl);
-      setCapturedUrl(null);
-    }
-    setUploadError(null);
-    setCameraError(null);
-  };
 
   return (
     <FormContainer>
@@ -642,12 +461,17 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
                 onChange={(v) => set('aadhaar_number', v)}
                 onBlur={() => touch?.('aadhaar_number')}
                 maxLength={12}
-                subText={isEdit || readOnly || errors.aadhaar_number ? undefined : props.aadhaarStatus}
                 lockedTooltip={isEdit ? "Aadhaar Number can't be edited." : undefined}
                 readOnly={readOnly || isEdit}
                 numericOnly
                 aadhaarFormat
-                error={showMessage('aadhaar_number') ? errors.aadhaar_number : undefined}
+                error={
+                  showMessage('aadhaar_number')
+                    ? errors.aadhaar_number
+                    : !isEdit && !readOnly && props.aadhaarStatus
+                      ? props.aadhaarStatus
+                      : undefined
+                }
                 state={getFieldState('aadhaar_number')}
               />
               <Select
@@ -669,98 +493,20 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
             icon={<PhotoImageIcon />}
             description="A clear, recent photo helps volunteers recognise the student."
           >
-            <div className="ui-photoPicker">
-              <div className="ui-photoPreview">
-                {form.image_url ? (
-                  <StudentPhoto name={studentDisplayName} src={form.image_url} size="lg" />
-                ) : (
-                  <PhotoImageIcon />
-                )}
-              </div>
-              <div className="ui-photoText">
-                <strong>{form.image_url ? 'Photo added' : 'No photo yet'}</strong>
-                {uploadError ? (
-                  <KitValidation id="student-photo-error" message={uploadError} />
-                ) : (
-                  <span>JPG or PNG, between 5 KB and 1 MB.</span>
-                )}
-              </div>
-              {!readOnly ? (
-                <div className="ui-photoActions">
-                  <Button type="button" variant="secondary" onClick={openCamera}>
-                    <PhotoCameraIcon /> Take photo
-                  </Button>
-                  <label className="ui-btn ui-btn--secondary ui-btn--md">
-                    <PhotoUploadIcon /> Upload
-                    <input accept="image/*" type="file" onChange={handlePhoto} style={{ display: 'none' }} />
-                  </label>
-                  {form.image_url ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={(ev) => {
-                        ev.preventDefault();
-                        clearPhoto();
-                      }}
-                      aria-label="Remove photo"
-                    >
-                      <FiTrash2 /> Remove
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
+            <PhotoPicker
+              id="student-photo"
+              value={form.image_url}
+              readOnly={readOnly}
+              preview={<StudentPhoto name={studentDisplayName} src={form.image_url} size="lg" />}
+              onSelect={(file) => (chooseImage ? chooseImage(file) : set('image_url', URL.createObjectURL(file)))}
+              onClear={() => {
+                clearImage?.();
+                set('image_url', '');
+              }}
+            />
           </FormSection>
         </>
       ) : null}
-
-      <Modal
-        open={cameraOpen}
-        onClose={closeCamera}
-        title="Take Photo"
-        width={680}
-        footer={
-          capturedUrl ? (
-            <>
-              <Button variant="secondary" type="button" onClick={retakePhoto}>
-                Retake
-              </Button>
-              <Button type="button" onClick={useCapturedPhoto}>
-                Use this photo
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="secondary" type="button" onClick={closeCamera}>
-                Cancel
-              </Button>
-              <Button type="button" onClick={capturePhoto} disabled={!!cameraError}>
-                Capture
-              </Button>
-            </>
-          )
-        }
-      >
-        {cameraError ? (
-          <Alert>{cameraError} If camera access is blocked, close this and use Upload instead.</Alert>
-        ) : capturedUrl ? (
-          <img
-            src={capturedUrl}
-            alt="Captured"
-            style={{ display: 'block', width: '100%', borderRadius: 'var(--ui-radius-lg)' }}
-          />
-        ) : (
-          <div style={{ display: 'grid', placeItems: 'center' }}>
-            <video
-              ref={videoRef}
-              style={{ width: '100%', borderRadius: 'var(--ui-radius-lg)', background: '#0b1220' }}
-              playsInline
-              autoPlay
-              muted
-            />
-          </div>
-        )}
-      </Modal>
 
       {activeStep === 'location' ? (
         <FormSection
@@ -1132,7 +878,6 @@ function FormField({
   label,
   children,
   error,
-  subText,
   lockedTooltip,
   readOnly = false,
   state = 'default',
@@ -1141,7 +886,6 @@ function FormField({
   label: string;
   children: ReactNode;
   error?: string;
-  subText?: string;
   lockedTooltip?: string;
   readOnly?: boolean;
   state?: FieldState;
@@ -1152,7 +896,6 @@ function FormField({
       label={label}
       required={!readOnly && label.includes('*')}
       error={error}
-      hint={subText}
       lockedTooltip={lockedTooltip}
       state={state}
     >
@@ -1186,7 +929,6 @@ function Field({
   onBlur,
   type = 'text',
   maxLength,
-  subText,
   lockedTooltip,
   error,
   readOnly = false,
@@ -1202,7 +944,6 @@ function Field({
   onBlur?: () => void;
   type?: string;
   maxLength?: number;
-  subText?: string;
   lockedTooltip?: string;
   error?: string;
   readOnly?: boolean;
@@ -1231,7 +972,6 @@ function Field({
       fieldKey={fieldKey}
       label={label}
       error={error}
-      subText={subText}
       lockedTooltip={lockedTooltip}
       readOnly={readOnly}
       state={state}
@@ -1244,7 +984,7 @@ function Field({
         aria-label={placeholder}
         aria-readonly={readOnly || undefined}
         aria-invalid={state === 'error' || undefined}
-        aria-describedby={error || subText ? messageId : undefined}
+        aria-describedby={error ? messageId : undefined}
         tabIndex={readOnly ? -1 : undefined}
         maxLength={aadhaarFormat ? 14 : maxLength}
         type={inputType}
@@ -1298,10 +1038,6 @@ function CheckboxField({
       </label>
     </div>
   );
-}
-
-function PhotoCameraIcon() {
-  return <LuCamera size={20} />;
 }
 
 function ProfileInfoIcon() {
@@ -1366,9 +1102,6 @@ function SiblingInfoIcon() {
   );
 }
 
-function PhotoUploadIcon() {
-  return <LuUpload size={20} />;
-}
 function Select({
   fieldKey,
   label,
@@ -1376,7 +1109,6 @@ function Select({
   onChange,
   onBlur,
   options,
-  subText,
   lockedTooltip,
   error,
   readOnly = false,
@@ -1389,7 +1121,6 @@ function Select({
   onChange: (v: string) => void;
   onBlur?: () => void;
   options: (string | [string, string])[];
-  subText?: string;
   lockedTooltip?: string;
   error?: string;
   readOnly?: boolean;
@@ -1406,7 +1137,6 @@ function Select({
       fieldKey={fieldKey}
       label={label}
       error={error}
-      subText={subText}
       lockedTooltip={lockedTooltip}
       readOnly={readOnly}
       state={state}
@@ -1432,7 +1162,7 @@ function Select({
           placeholder={`Select ${placeholderLabel(label).toLowerCase()}`}
           disabled={disabled}
           invalid={state === 'error'}
-          describedBy={error || subText ? messageId : undefined}
+          describedBy={error ? messageId : undefined}
           ariaLabel={placeholderLabel(label)}
         />
       )}

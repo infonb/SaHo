@@ -23,13 +23,15 @@ export default function EventDetailModal({
   if (!eventId) return null;
 
   return (
-    <Modal
-      open={!!eventId}
-      onClose={onClose}
-      title=" "
-      width={980}
-    >
-      <EventFormPage embedded mode="view" eventId={eventId} eventSnapshot={eventSnapshot} onCancel={onClose} locationOptions={locationOptions} />
+    <Modal open={!!eventId} onClose={onClose} title="Event details" width={980}>
+      <EventFormPage
+        embedded
+        mode="view"
+        eventId={eventId}
+        eventSnapshot={eventSnapshot}
+        onCancel={onClose}
+        locationOptions={locationOptions}
+      />
     </Modal>
   );
 }
