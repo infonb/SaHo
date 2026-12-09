@@ -44,7 +44,6 @@ export interface MasterConfig {
 }
 
 const idColumn: MasterColumn = { key: 'id', label: 'S.No', width: '70px' };
-const actionColumn: MasterColumn = { key: '_actions', label: '', width: '120px' };
 
 export const masterConfigs: MasterConfig[] = [
   {
@@ -195,11 +194,3 @@ export const masterConfigs: MasterConfig[] = [
 export const masterConfigMap: Record<MasterType, MasterConfig> = Object.fromEntries(
   masterConfigs.map((c) => [c.type, c]),
 ) as Record<MasterType, MasterConfig>;
-
-export const locationColumns: MasterColumn[] = [
-  idColumn,
-  { key: 'name', label: 'State' },
-  { key: 'districtName', label: 'District' },
-  { key: 'mandalName', label: 'Mandal' },
-  { key: 'villageName', label: 'Village' },
-];

@@ -13,21 +13,14 @@ import StudentPhoto from '../../components/common/StudentPhoto';
 import SponsorSelectFilter from '../../components/common/SponsorSelectFilter';
 import type { SponsorFilters, SponsorView } from '../../types';
 import "../../styles/Sponsors/SponsorListPage.css";
-import closeIcon from "../../assets/clera cross favicon.png"
-import arrowIcon from "../../assets/Go arrow favicon.png"
-import assignSponsorIcon from "../../assets/assignsponsor.png"
 import { FiArrowRight, FiPlus, FiUsers } from "react-icons/fi";
 import { FiUserPlus } from "react-icons/fi";
 import { HiOutlineXMark } from "react-icons/hi2";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
 
-import { LuLink, LuSearch } from "react-icons/lu";
-import { MdVerifiedUser, MdVolunteerActivism } from 'react-icons/md';
+import { LuSearch } from "react-icons/lu";
+import { MdVolunteerActivism } from 'react-icons/md';
 const defaults: SponsorFilters = { search: '', type: '', nationality: '', is_active: '', studentCount: '', studentCountMin: '', studentCountMax: '' };
-const nationalityOptions = [
-  { label: 'Indian', value: '1' },
-  { label: 'Foreigner', value: '2' },
-];
 const contribution = (value?: string | null, nationality?: string) => {
   const trimmed = String(value ?? '').trim();
   if (!trimmed) return '-';
@@ -132,7 +125,6 @@ export default function SponsorListPage() {
   const totalSponsors = filteredItems.length;
   const totalStudentsSponsored = filteredItems.reduce((sum, s) => sum + Number(s.students_count), 0);
   const activeSponsors = filteredItems.filter(s => s.is_active).length;
-  const pendingSponsors = filteredItems.filter(s => !s.is_active).length;
   const pageIds = pager.current.map(s => s.sponsor_id);
   const allSelected = globalSelection || checked.length >= totalSponsors;
   const hasSelection = globalSelection || checked.length > 0;
@@ -411,7 +403,6 @@ export default function SponsorListPage() {
             <div className="filter-group filter-range-group col-2">
               <div className="custom-range-container">
                 <div className="custom-range-field">
-                  {/* <label htmlFor="sc-min">From:</label> */}
                   <input
                     id="sc-min"
                     type="number"
@@ -423,7 +414,6 @@ export default function SponsorListPage() {
                   />
                 </div>
                 <div className="custom-range-field">
-                  {/* <label htmlFor="sc-max">To:</label> */}
                   <input
                     id="sc-max"
                     type="number"
@@ -437,16 +427,6 @@ export default function SponsorListPage() {
               </div>
             </div>
           )}
-          {/* <div className="filter-actions-group col-2 d-flex justify-content-end gap-2">
-            <button className="clearbtn" onClick={() => { setPending(defaults); setApplied(defaults); pager.setPage(1); setOpenFilter(null); }}>
-              <HiOutlineXMark className="filterBtnIcon" />
-              Clear
-            </button>
-            <button className="gobtn" onClick={() => { setApplied({ ...pending }); pager.setPage(1); setOpenFilter(null); }}>
-              <FiArrowRight className="filterBtnIcon" />
-              Go
-            </button>
-          </div> */}
         </div>
       </div>
 

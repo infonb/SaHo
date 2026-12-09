@@ -11,10 +11,6 @@ export const setCurrentUserId = (userId: number): void => {
   currentUserId = userId;
 };
 
-export const getCurrentUserId = (): number => {
-  return currentUserId;
-};
-
 // ===============================
 // API RESPONSE WRAPPER
 // ===============================

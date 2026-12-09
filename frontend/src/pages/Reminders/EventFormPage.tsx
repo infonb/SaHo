@@ -920,22 +920,6 @@ export default function EventFormPage({
     return true;
   };
 
-  const clearStepValidation = (step: EventFormStep) => {
-    const fields = stepRequiredFields[step];
-    setErrors(current => {
-      const next = { ...current };
-      fields.forEach(field => {
-        if (!touchedFields.has(field)) delete next[field];
-      });
-      return next;
-    });
-    setValidatedFields(current => {
-      const next = new Set(current);
-      fields.forEach(f => next.delete(f));
-      return next;
-    });
-  };
-
   const goNext = (e?: React.MouseEvent) => {
     e?.preventDefault();
     if (isView) {

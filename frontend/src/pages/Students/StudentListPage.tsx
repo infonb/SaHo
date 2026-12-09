@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaSort, FaSortUp, FaSortDown, FaUserGraduate } from 'react-icons/fa';
+import { FaSort, FaSortUp, FaSortDown } from 'react-icons/fa';
 import { deactivateStudents, exportStudentsCsv,getStudentIds, getStudents } from '../../api/studentApi';
 import { getClasses } from '../../api/masterApi';
 import { getStates, getDistricts, getMandals, getVillages, getSchools } from '../../api/locationApi';
@@ -17,16 +17,15 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import type { StudentFilters, StudentView, SponsorView } from '../../types';
 import StudentDetailModal from './StudentDetailModal';
-import MultiSelectFilter, { csvValues, toggleCsvValue } from '../../components/common/MultiSelectFilter';
+import MultiSelectFilter, { csvValues } from '../../components/common/MultiSelectFilter';
 import type { FilterOption } from '../../components/common/MultiSelectFilter';
-import { FiUpload, FiPlus, FiUsers, FiUser, FiDownload } from "react-icons/fi";
+import { FiUpload, FiPlus, FiUsers, FiUser } from "react-icons/fi";
 import { FaMars, FaVenus } from "react-icons/fa";
 import { MdVolunteerActivism } from "react-icons/md";
 import { FiArrowRight } from "react-icons/fi";
 import { HiOutlineXMark } from "react-icons/hi2";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
 import { LuSearch } from 'react-icons/lu';
-import { downloadTemplate } from '../../api/importApi';
 import ImportModal from '../../components/common/ImportModal';
 const defaults: StudentFilters = { search: '', gender: '', class_id: '', academic_year_id: '', dist_id: '', st_id: '', mndl_id: '', vil_id: '', sch_id: '', orphan_status: '', parent_type: '', parent_occupation: '', sponsor_status: '', is_active: '' };
 const truncateText = (value?: string | null, maxLength = 15) => {
@@ -587,10 +586,6 @@ export default function StudentListPage() {
           <h1>Student Management</h1>
         </div>
         <div className="student-list-actions">
-          {/* <button type="button" className="btn btnGreen" onClick={downloadTemplate}>
-            <FiDownload size={18} />
-            &nbsp;Download Template
-          </button> */}
           <button type="button" className="btn btnGreen" onClick={() => setShowImport(true)}>
             <FiUpload size={18} />
             &nbsp;Import Students

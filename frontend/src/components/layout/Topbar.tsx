@@ -9,15 +9,6 @@ import '../../styles/Topbar.css';
 import { LuSparkles, LuX,LuLogOut } from "react-icons/lu";
 
 
-export const LeafLogo = () => (
-  <svg className="brandMark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-    <path d="M24 42C13 32 11 19 24 7c13 12 11 25 0 35Z" fill="var(--br-100)" />
-    <path d="M24 42c0-11 0-22 0-35" stroke="var(--br-500)" strokeWidth="3" />
-    <path d="M24 23c-5-1-9-4-12-9 7 0 12 3 12 9Z" fill="var(--green-bg)" />
-    <path d="M24 25c6-1 10-4 13-10-8 0-13 4-13 10Z" fill="var(--green-border)" />
-  </svg>
-);
-
 type TopbarProps = {
   sidebarOpen?: boolean;
   onSidebarToggle?: () => void;
@@ -144,7 +135,6 @@ export default function Topbar({
             }
           >
             <div className="sdDropdownHeader">
-              {/* <Avatar name={displayName} size="sm" /> */}
               <div className="sdDropdownInfo">
                 <div className="sdDropdownName">{displayName}</div>
                 <div className="sdDropdownId">

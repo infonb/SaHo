@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { getSponsors } from '../../api/sponsorApi';
 import { getStudentIds, getStudents } from '../../api/studentApi';
 import { assignSponsor } from '../../api/studentSponsorApi';
-import { getClasses } from '../../api/masterApi';
 import { getStates, getDistricts, getMandals, getVillages, getSchools } from '../../api/locationApi';
 import Avatar from '../../components/common/Avatar';
 import Button from '../../components/common/Button';
@@ -14,11 +13,9 @@ import Pagination from '../../components/common/Pagination';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { usePagination } from '../../hooks/usePagination';
-import MultiSelectFilter, { csvValues, toggleCsvValue } from '../../components/common/MultiSelectFilter';
+import MultiSelectFilter, { csvValues } from '../../components/common/MultiSelectFilter';
 import type { FilterOption } from '../../components/common/MultiSelectFilter';
 import type { SponsorView, StudentView } from '../../types';
-import closeIcon from "../../assets/clera cross favicon.png"
-import arrowIcon from "../../assets/Go arrow favicon.png"
 import "../../styles/Sponsors/AssignSponsorPage.css";
 import { HiOutlineArrowLeft, HiOutlineXMark } from 'react-icons/hi2';
 import { FiArrowRight } from 'react-icons/fi';
@@ -76,7 +73,6 @@ export default function AssignSponsorPage() {
   const [mandals, setMandals] = useState<any[]>([]);
   const [villages, setVillages] = useState<any[]>([]);
   const [schools, setSchools] = useState<any[]>([]);
-  const [classes, setClasses] = useState<any[]>([]);
 
   const nav = useNavigate();
   const { user } = useAuth();
@@ -118,12 +114,6 @@ export default function AssignSponsorPage() {
   useEffect(() => {
     let mounted = true;
     getStates().then(data => { if (mounted) setStates(data); }).catch(() => {});
-    return () => { mounted = false; };
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-    getClasses().then(data => { if (mounted) setClasses(data); }).catch(() => { if (mounted) setClasses([]); });
     return () => { mounted = false; };
   }, []);
 
@@ -379,10 +369,6 @@ export default function AssignSponsorPage() {
                   />
                 </div>
                 <div className="filter-search-wrapper" style={{ width: 320 }}>
-                  {/* <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <path d="M21 21l-4.35-4.35"></path>
-                  </svg> */}
                   <LuSearch className="search-icon" size={18} />
                   <input
                     className="filter-search-input"
@@ -710,7 +696,6 @@ export default function AssignSponsorPage() {
           <div className="assignDivider" />
 
           <div className="assignSummarySection assignSelectedStudentsSection">
-            {/* <div className="sub assignSummaryLabel">Selected Students</div> */}
             <h3 className="panelTitle" style={{ margin: 0, position: 'relative', bottom: '5px' }}>
               Selected Students
             </h3>

@@ -334,9 +334,6 @@
 .assignSelectedStudentRow:hover {
   background: var(--color-bg);
 }
-/* .assignSelectedStudentRow:not(:last-child) {
-  border-bottom: 2px solid #e2e8f0;
-} */
 .assignSummaryStudentId {
   flex: 0 0 auto;
   font-weight: 600;
@@ -349,37 +346,13 @@
 .assignSummaryStudentName {
   flex: 1;
   min-width: 0;
-  /* overflow: hidden;
-  text-overflow: ellipsis; */
   white-space: nowrap;
   font-weight: 800;
   font-size: 13px;
   color: var(--color-text);
 }
 
-/* .assignSummaryRemoveBtn {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text3);
-  cursor: pointer;
-  transition: all 0.15s;
-  padding: 0;
-} */
 
-/* .assignSummaryRemoveBtn:hover {
-  background: var(--red-bg);
-  color: var(--red);
-}
-
-.assignSummaryRemoveBtn svg {
-  display: block;
-} */
 
 .assignSummaryToast {
   margin-top: 12px;
@@ -393,19 +366,13 @@
 /* --- Student Table Column Overrides (assign-specific columns) --- */
 .assign-page .student-table-section th:nth-child(1),
 .assign-page .student-table-section td:nth-child(1) {
-  /* width: 92px !important; */
-  /* min-width: 92px !important;
-  max-width: 92px !important; */
   text-align: left !important;
 }
 
 .assign-page .student-table-section th:nth-child(2),
 .assign-page .student-table-section td:nth-child(2) {
   width:200px !important;
-  /* text-align: left !important; */
 
-  /* min-width: 260px !important;
-  max-width: 260px !important; */
 }
 
 .assign-page .student-table-section th:nth-child(3),
@@ -418,9 +385,6 @@
 .assign-page .student-table-section th:nth-child(4),
 .assign-page .student-table-section td:nth-child(4) {
   width: 235px !important;
-  /* min-width: 235px !important;
-  max-width: 235px !important; */
-  /* text-align: left !important; */
 }
 
 .assign-page .student-table-section th:nth-child(5),

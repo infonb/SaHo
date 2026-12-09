@@ -85,14 +85,6 @@ export default function ImportModal({ open, onClose }: ImportModalProps) {
       .sort((a, b) => a.row - b.row);
   }, [result?.errors, hasErrors]);
 
-  const footer = result?.success ? (
-    <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-      <button type="button" className="btn btnGreen" onClick={handleClose}>
-        Done
-      </button>
-    </div>
-  ) : undefined;
-
   const importButton = file && !result ? (
     <button
       type="button"

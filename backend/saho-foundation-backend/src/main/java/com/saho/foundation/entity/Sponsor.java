@@ -1,10 +1,8 @@
 package com.saho.foundation.entity;
 
 import jakarta.persistence.*;
-import jakarta.websocket.Decoder.Text;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 

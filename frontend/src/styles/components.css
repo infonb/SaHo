@@ -106,7 +106,6 @@ h1, h2, h3, h4, h5, h6
   width: 30px !important;
   height: 30px !important;
   border-radius: 11px;
-  /* background: rgba(255, 255, 255, 0.08); */
   display: inline-grid;
   place-items: center;
   font-size: 11px;
@@ -454,9 +453,6 @@ h1, h2, h3, h4, h5, h6
 }
 
 .btn.success {
-  /* background: var(--green-bg);
-  color: var(--green);
-  border-color: var(--green-border); */
 }
 
 .btn:focus-visible {
@@ -960,7 +956,6 @@ h1, h2, h3, h4, h5, h6
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
-  /* margin-bottom: 12px; */
   border: 0.5px solid var(--color-border);
 }
 
@@ -1116,7 +1111,6 @@ h1, h2, h3, h4, h5, h6
 .input,
 .select,
 .textarea {
-  /* min-height: auto; */
   padding: 8px 10px;
   border-radius: 10px;
   border-color: #e2e8f0;
@@ -1568,7 +1562,6 @@ h1, h2, h3, h4, h5, h6
 .tableWrap {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  /* border-radius: var(--r-lg); */
   overflow: auto;
   box-shadow: var(--shadow-sm);
 }
@@ -1730,16 +1723,6 @@ tr.clickable:hover {
   color: var(--color-text3);
 }
 
-/* .strong {
-  font-weight: 800;
-  color: var(--color-text);
-}
-
-.sub {
-  font-size: 12px;
-  color: var(--color-text3);
-  margin-top: 3px;
-} */
 
 .pagination {
   display: flex;
@@ -1781,7 +1764,6 @@ tr.clickable:hover {
 }
 
 .pageBtn.active {
-  /* background: #991b1b; */
   background: #1f6b35;
   color: #ffffff;
   box-shadow: none;
@@ -2539,26 +2521,7 @@ svg {
     padding: 0 16px;
   }
 
-  /* .topbarLeft {
-    gap: 12px;
-  } */
 
-  /* .topbarBrand {
-    gap: 8px;
-  }
-
-  .topbarBrand .brandMark {
-    width: 30px;
-    height: 30px;
-  }
-
-  .topbarBrand .brandLogo {
-    height: 44px;
-  }
-
-  .topbarBrand .brandName {
-    font-size: 17px;
-  } */
 
   .topbarTitle {
     font-size: 16px;
@@ -2573,10 +2536,6 @@ svg {
   .formGrid {
     grid-template-columns: 1fr;
   }
-/* 
-  .loginLeft {
-    width: auto;
-  }  */
 
   .filterBar {
     grid-template-columns: 1fr;
@@ -2685,30 +2644,7 @@ svg {
     padding: 0 12px;
   }
 
-  /* .topbarLeft {
-    gap: 8px;
-  } */
 
-  /* .topbarBrand {
-    gap: 7px;
-  }
-
-  .topbarBrand .brandMark {
-    width: 28px;
-    height: 28px;
-  }
-
-  .topbarBrand .brandLogo {
-    height: 38px;
-  }
-
-  .topbarBrand .brandName {
-    font-size: 16px;
-  }
-
-  .topbarBrand .brandSub {
-    display: none;
-  } */
 
   .topbarTitle {
     display: block;
@@ -2797,11 +2733,6 @@ svg {
     min-width: 28px;
     height: 28px;
   }
-/* 
-  .loginRight,
-  .loginLeft {
-    padding: 28px;
-  } */
 
   .toastStack {
     left: 12px;
@@ -3279,10 +3210,6 @@ svg {
   box-shadow: 0 8px 18px rgba(15, 118, 110, 0.14) !important;
 }
 
-/* .appShell {
-  min-height: 100vh;
-  overflow-x: hidden;
-} */
 
 .dashboard-header {
   width: 100%;
@@ -3291,7 +3218,6 @@ svg {
 
 .headerSidebarToggle {
   flex: 0 0 auto;
-  /* width: 42px; */
   height: 42px;
   padding: 0;
   justify-content: center;
@@ -3322,7 +3248,6 @@ svg {
 
 
 .sidebar.collapsed {
-  /*padding-top: 14px; */
 }
 
 @media (max-width: 900px) {
@@ -3904,13 +3829,6 @@ svg {
   margin-top: 4px;
 }
 
-/* .panel {
-  padding: 14px;
-  border-radius: 12px;
-  border-color: #e7ebf1;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
-} */
 
 .panel:hover {
   border-color: #dde4ee;
@@ -4110,8 +4028,6 @@ td {
 }
 
 .pageBtn.active {
-  /* background: #0f766e; */
-  /* box-shadow: 0 8px 18px rgba(15, 118, 110, 0.16); */
 }
 
 .pageSizeSelect {
@@ -4162,17 +4078,6 @@ td {
   gap: 12px;
   grid-template-columns: minmax(0, 1fr) 300px;
 }
-/* 
-
-.loginLeft {
-  width: 310px;
-  padding: 30px;
-  background: linear-gradient(160deg, #152033 0%, #0f766e 120%);
-}
-
-.loginRight {
-  padding: 38px;
-} */
 
 @media (max-width: 900px) {
   :root {
@@ -4245,12 +4150,6 @@ td {
     padding: 9px;
   }
 }
-/* 
-  .loginRight,
-  .loginLeft {
-    padding: 24px;
-  }
-} */
 
 /* Simplified module navigation + compact student row actions */
 .nav-item .navItem {
@@ -4415,12 +4314,6 @@ td {
   transform: none;
 }
 
-/* .divider {
-  border: 0.5px solid #6e7280;
-  height: 35px !important;
-  width: 0px !important;
-  margin: 0px 15px;
-} */
 
 /* Selected sidebar item: calm row highlight with left line, icon stays unchanged. */
 .sidebar .navItem.active,
@@ -5156,7 +5049,6 @@ td {
   background: #fff;
   color: #0f766e;
   padding: 6px 10px;
-  /* font-size: 12px; */
   font-weight: 800;
   transition:
     background 0.16s ease,
@@ -5189,7 +5081,6 @@ td {
 }
 
 .filter-select {
-  /* height: 36px; */
   padding: 8px 10px;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -6010,11 +5901,6 @@ td {
   width: 86px;
   height: 86px;
   border-radius: 50%;
-  /* background: color-mix(
-    in srgb,
-    var(--accent, var(--color-primary)) 14%,
-    transparent
-  ); */
 }
 
 .admin-access-page .reminderRecordCard .statLabel {
@@ -6407,24 +6293,9 @@ td {
 
 
 
-/* .eventRecordsPanel .tableWrap td:nth-child(4) {
-  display: table-cell;
-} */
 
-/* .eventRecordsPanel .tableWrap td:nth-child(3) .status-badge,
-.eventRecordsPanel .tableWrap td:last-child .student-actions {
-  margin-left: auto;
-  margin-right: auto;
-} */
 
-/* .eventRecordsPanel .tableWrap td:nth-child(4) {
-  text-align: center;
-} */
 
-/* .eventRecordsPanel .tableWrap td:nth-child(4) .reminderTableVenue {
-  margin-left: auto;
-  margin-right: auto;
-} */
 
 .eventRecordsPanel .tableWrap td:last-child .student-actions {
   justify-content: center;
@@ -6736,7 +6607,6 @@ td {
 /* Stats Grid */
 .student-stats-grid {
   display: grid;
-  /* grid-template-columns: repeat(5, 1fr); */
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -6764,7 +6634,6 @@ td {
   min-height: 112px;
   padding: 16px 22px 14px;
   border-radius: 18px;
-  /* background: rgba(255, 255, 255, 0.92); */
   border: 1px solid rgba(209, 223, 232, 0.9);
   box-shadow:
     0 16px 36px rgba(15, 23, 42, 0.06),
@@ -6772,7 +6641,6 @@ td {
   overflow: hidden;
   transition: all 0.25s ease;
   background: #ffff;
-  /* border-left: 3px solid #b7c9c0; */
 }
 
 
@@ -6822,13 +6690,6 @@ td {
   --card-accent: #f59e0b;
 }
 
-/* .student-stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 20px 42px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  border-left: 3px solid #4d7a63;
-} */
 
 .stat-card-content {
   position: relative;
@@ -6919,11 +6780,8 @@ td {
 }
 
 .filters-container {
-  /* background: #ffffff; */
-  /* border: 1px solid #e2e8f0; */
   border-radius: 16px;
   padding: 14px 16px;
-  /* box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06); */
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 5px;
@@ -6938,7 +6796,6 @@ td {
 
 .student-filters-section .filter-search-input,
 .student-filters-section .multiSelectTrigger {
-  /* height: 36px; */
   font-size: 10px;
 }
 
@@ -7028,8 +6885,6 @@ td {
 .sponsor-filters-container .goBtn,
 .sponsor-filters-container .btnRed,
 .sponsor-filters-container .btnGreen {
-  /* width: 100%;
-  height: 36px; */
   min-width: 0;
   min-height: 32px;
   margin: 0;
@@ -7098,12 +6953,10 @@ td {
 
 .filter-search-input {
   width: 100%;
-  /* height: 40px; */
   padding: 8px 10px 8px 42px;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   background: #ffffff;
-  /* font-size: 13px; */
   font-weight: 600;
   color: #334155;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
@@ -7111,7 +6964,6 @@ td {
     border-color 0.18s ease,
     box-shadow 0.18s ease,
     background-color 0.18s ease;
-  /* background-size: 140px; */
 }
 
 .filter-search-input:focus {
@@ -7196,7 +7048,6 @@ td {
   justify-content: space-between;
   gap: 10px;
   cursor: pointer;
-  /* font-size:13px; */
   font-weight: 600;
   transition:
     border-color 0.18s ease,
@@ -7311,7 +7162,6 @@ td {
   padding: 7px 8px;
   border-radius: 10px;
   color: #334155;
-  /* font-size: 13px; */
   font-weight: 650;
   cursor: pointer;
   transition:
@@ -7391,7 +7241,6 @@ td {
 .modalCard:has(.studentWizardForm.isViewMode) .modalHead {
   display: none;
 }
-/* .modalCard:has(.studentWizardForm.isViewMode) */
 .modalBody {
   padding: 18px 22px 22px;
 }
@@ -9256,7 +9105,6 @@ td {
   border-radius: 12px;
   background: #d1fae5;
   color: #065f46;
-  /* font-size: 13px; */
   font-weight: 850;
   cursor: pointer;
   display: inline-flex;
@@ -9300,7 +9148,6 @@ td {
 
 .student-table-section .tableWrap {
   border-color: #e2e8f0;
-  /* border-radius: 12px; */
   box-shadow: none;
   background: #ffffff;
 }
@@ -9376,7 +9223,6 @@ td {
 .student-table-section td:nth-child(7),
 .student-table-section th:nth-child(8),
 .student-table-section td:nth-child(8){
-  /* text-align:center; */
 }
 
 
@@ -9398,7 +9244,6 @@ td {
 
 .student-table-section th:nth-child(3),
 .student-table-section th:nth-child(4){
-  /* text-align:center; */
   padding-left:0;
   padding-right:0;
 }
@@ -9408,7 +9253,6 @@ td {
   width:72px;
   min-width:72px;
   max-width:72px;
-  /* text-align:center; */
   padding-left:0;
   padding-right:0;
 }
@@ -10069,13 +9913,11 @@ html::-webkit-scrollbar-thumb:hover {
   align-items: center !important;
 }
 
-/* Find this in your component.css: */
 .student-table-section .idSelectCell input[type="checkbox"] {
   flex: 0 0 auto;
   margin-left: 0;
 }
 
-/* ---> PASTE THE NEW CODE DIRECTLY HERE <--- */
 .student-table-section .idSelectCell .studentIdCell {
   display: inline-block;
   width: 35px;         

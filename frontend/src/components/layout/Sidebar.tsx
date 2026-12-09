@@ -92,7 +92,6 @@ export default function Sidebar({ open, onMobileNavigate }: { open: boolean; onM
   const activeMasterGroup = isMasterRoute
     ? masterGroups.find((g) => g.items.some((item) => isItemActive(item)))
     : undefined;
-  const mastersRouteActive = !!activeMasterGroup;
 
   useEffect(() => {
     if (isMasterRoute) {

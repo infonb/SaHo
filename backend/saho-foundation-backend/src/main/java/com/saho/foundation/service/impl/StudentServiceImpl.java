@@ -55,7 +55,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -1132,11 +1131,6 @@ public class StudentServiceImpl implements StudentService {
             }
         }
         return ids;
-    }
-
-    private Integer firstStudentId(String studentIdsCsv) {
-        Set<Integer> ids = parseStudentIds(studentIdsCsv);
-        return ids.stream().findFirst().orElse(null);
     }
 
     private String joinStudentIds(Collection<Integer> ids) {

@@ -1,4 +1,4 @@
-import type { DistrictMaster, Guardian, MandalMaster, RelationshipMaster, Reminder, SchoolMaster, Sponsor, SponsorView, StateMaster, Student, StudentSponsor, StudentView, User, VillageMaster } from '../types';
+import type { DistrictMaster, Guardian, MandalMaster, RelationshipMaster, Reminder, SchoolMaster, Sponsor, StateMaster, Student, StudentSponsor, StudentView, User, VillageMaster } from '../types';
 import studentBoy from '../assets/student-boy.svg';
 import studentBoy2 from '../assets/student-boy-2.svg';
 import studentGirl from '../assets/student-girl.svg';
@@ -184,19 +184,3 @@ export const buildStudentView = (s: Student): StudentView => {
     sponsor_type: sponsor?.type ?? null,
   };
 };
-
-export const buildSponsorView = (sp: Sponsor): SponsorView => ({
-  sponsor_id: sp.sponsor_id,
-  sponsorName: sp.sponsorName,
-  email: sp.email,
-  dob: sp.dob,
-  ph_no: sp.ph_no,
-  loc: sp.loc,
-  type: sp.type,
-  nationality: sp.nationality,
-  contrib: sp.contrib,
-  is_active: sp.is_active,
-  created_at: sp.created_at,
-  image_url: sp.image_url,
-  students_count: MOCK_STUDENT_SPONSORS.filter(ss => ss.spn_id === sp.sponsor_id && ss.is_active).length,
-});

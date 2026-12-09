@@ -150,7 +150,6 @@ export interface Sponsor {
 }
 export interface StudentSponsor { id: number; std_id: number; spn_id: number; assigned_date: string; is_active: boolean; created_at: string; created_by: string; modified_at: string | null; modified_by: string | null; }
 export interface Reminder { rem_id: number; title: string; description: string | null; event_date: string; venue: string; st_id_csv: number | null; dist_ids_csv: string | null; mndl_ids_csv: string | null; vil_ids_csv: string | null; sch_ids_csv: string | null; status: boolean; created_by: number; created_at: string; updated_at: string | null; }
-export interface StudentReminder { rem_std_id: number; std_id: number; rem_id: number; }
 export interface AuthUser { user_id: number; username: string; email_id: string; role: User['role']; initials: string; student_id?: number; }
 export interface LoginResponse { userId: number; studentId?: number; email?: string; role: string; authenticated?: boolean; token?: string; }
 export interface StudentView { student_id: number; studentName?: string; full_name: string; email: string; dob: string; gender: 'Male' | 'Female' | 'Other'; aadhaar_number: string; caste: string; religion: string | null; blood_group: string | null; class_id: string; orphan_status: string | null; image_url: string | null; is_active: boolean; created_at: string; created_by: string; sch_id: number; sch_name: string; sch_address: string; vil_id: number; vil_name: string; mndl_id: number; mndl_name: string; dist_id: number; dist_name: string; st_id: number; st_name: string; guardian_id: number; guardian_full_name: string; guardian_phone: string; guardian_relation_name: string; guardian_occ: string | null; sponsor_id: number | null; sponsorName?: string | null; sponsor_type: string | null; sibling_id?: string | null; sibling_student_name?: string | null; sibling_student_id?: number | null; status?: string | null; admissionType?: string | null; annualResult?: string | null; }
@@ -174,17 +173,6 @@ export interface SponsorView {
   modified_at?: string | null;
   modified_by?: number | null;
   students_count?: number;
-}
-export interface VolunteerView {
-  user_id: number;
-  username: string;
-  email_id: string;
-  is_active: boolean;
-  created_at: string;
-  phone: string;
-  district: string;
-  availability: string;
-  volunteer_role: string;
 }
 export interface StudentFilters {
   search: string;
@@ -214,26 +202,6 @@ export interface SponsorFilters {
 export interface VolunteerFilters {
   search: string;
   is_active: string;
-}
-export interface DashboardStatsLegacy {
-  total_students: number;
-  active_students: number;
-  pending_students: number;
-  inactive_students: number;
-  sponsored_students: number;
-  unsponsored_students: number;
-  total_sponsors: number;
-  active_sponsors: number;
-  total_pledged: number;
-  total_volunteers: number;
-  active_volunteers: number;
-  total_admins: number;
-  gender_split: { male: number; female: number; other: number };
-  status_split: { active: number; inactive: number };
-  district_breakdown: { dist_name: string; student_count: number }[];
-  year_wise_growth: { year: string; students: number; sponsors: number }[];
-  recent_students: StudentView[];
-  top_sponsors: SponsorView[];
 }
 
 export interface DashboardData {
@@ -276,8 +244,6 @@ export interface DashboardData {
     girlsCount: number;
   }[];
 }
-
-export type DashboardStats = DashboardData;
 
 export interface ImportError {
   row: number;

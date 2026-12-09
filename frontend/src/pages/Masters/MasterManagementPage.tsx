@@ -144,7 +144,7 @@ type FieldProps = {
 };
 
 function FieldInput({ field, value, setValue, options, classOptions }: FieldProps) {
-  const { key, label, type } = field;
+  const { label, type } = field;
   const source = type.kind === 'select' ? (type.source as MasterSelectSource) : null;
 
   if (source?.kind === 'locationCascade') {

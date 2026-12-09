@@ -63,7 +63,6 @@ public class StudentImportService {
     private final MandalRepository mandalRepository;
     private final VillageRepository villageRepository;
     private final SchoolRepository schoolRepository;
-    private final AcademicYearRepository academicYearRepository;
     private final CasteRepository casteRepository;
     private final RelationshipRepository relationshipRepository;
     private final ClassRepository classRepository;

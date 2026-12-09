@@ -1253,17 +1253,6 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
     if (stepKeys.includes('guardian') && formState.has_sibling === 'Yes' && siblingsList.length === 0) fieldsToValidate.push('sibling_aadhaar');
     return fieldsToValidate;
   };
-  const clearStepValidation = (step: StudentFormStep) => {
-    const fieldsToClear = new Set(getFieldsToValidate([step]));
-    setValidatedFields(current => new Set([...current].filter(field => !fieldsToClear.has(field))));
-    setErrors(current => {
-      const next = { ...current };
-      fieldsToClear.forEach(field => {
-        if (!touchedFields.has(field)) delete next[field];
-      });
-      return next;
-    });
-  };
   const clearGuardianDisplayState = () => {
     setErrors(current => {
       const next = { ...current };

@@ -17,6 +17,7 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 import type { User } from "../../types";
 import { SponsorSelect } from "../Sponsors/SponsorFormPage";
 import { FiEdit2, FiPlus, FiTrash2, FiUsers } from "react-icons/fi";
+import "../../styles/AdminsPage.css";
 
 export default function AdminsPage() {
   const [admins, setAdmins] = useState<User[]>([]);

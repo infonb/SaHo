@@ -69,44 +69,6 @@ const REMINDER_PANEL_FILTER_COLORS: Record<ReminderPanelFilter, string> = {
 const uniqueCsvValues = (values: Array<string | null | undefined>) =>
   Array.from(new Set(values.flatMap((value) => csvValues(value))));
 
-const optionId = (item: any, camelKey: string, snakeKey: string) =>
-  String(item?.[camelKey] ?? item?.[snakeKey] ?? '');
-
-const optionName = (item: any, camelKey: string, snakeKey: string) =>
-  String(item?.[camelKey] ?? item?.[snakeKey] ?? '');
-
-const csvNames = (
-  value: string | null | undefined,
-  options: any[],
-  idKeys: [string, string],
-  nameKeys: [string, string],
-) => {
-  const ids = csvValues(value);
-  if (!ids.length) return '-';
-
-  const names = ids.map((id) => {
-    const found = options.find((option) => optionId(option, idKeys[0], idKeys[1]) === id);
-    return found ? optionName(found, nameKeys[0], nameKeys[1]) : id;
-  });
-
-  return names.filter(Boolean).join(', ') || '-';
-};
-
-const stateNamesForEvent = (event: EventData, states: any[], districts: any[]) => {
-  const directStateNames = csvNames(event.state, states, ['stId', 'st_id'], ['stName', 'st_name']);
-  if (directStateNames !== '-') return directStateNames;
-
-  const derivedStateIds = csvValues(event.district)
-    .map((districtId) => {
-      const district = districts.find((item) => optionId(item, 'distId', 'dist_id') === districtId);
-      return district ? optionId(district, 'stId', 'st_id') : '';
-    })
-    .filter(Boolean);
-
-  if (!derivedStateIds.length) return '-';
-  return csvNames(derivedStateIds.join(','), states, ['stId', 'st_id'], ['stName', 'st_name']);
-};
-
 // Event data type
 interface EventData {
   id: number;
