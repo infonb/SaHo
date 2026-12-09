@@ -26,7 +26,7 @@ export default function AppLayout() {
     if (isMobile) setSidebarOpen(false);
   }, [location.pathname, isMobile]);
 
-  const toggleSidebar = () => setSidebarOpen(value => !value);
+  const toggleSidebar = () => setSidebarOpen((value) => !value);
   const closeSidebar = () => setSidebarOpen(false);
   const closeMobileSidebar = () => {
     if (isMobile) setSidebarOpen(false);
@@ -36,13 +36,28 @@ export default function AppLayout() {
   const closeAiSidebar = () => setAiSidebarOpen(false);
 
   return (
-    <div className={`appShell ${sidebarOpen ? 'sidebarExpanded sidebar-open' : 'sidebarCollapsed'} ${aiSidebarOpen ? 'aiSidebarOpen' : ''}`}>
-      <Topbar sidebarOpen={sidebarOpen} onSidebarToggle={toggleSidebar} onAiOpen={toggleAiSidebar} />
-      <button className="sidebar-overlay" type="button" aria-label="Close sidebar" onClick={closeSidebar} />
-      <Sidebar open={sidebarOpen} onMobileNavigate={closeMobileSidebar} />
+    <div
+      className={`appShell ${sidebarOpen ? 'sidebarExpanded sidebar-open' : 'sidebarCollapsed'} ${aiSidebarOpen ? 'aiSidebarOpen' : ''}`}
+    >
+      <Topbar
+        sidebarOpen={sidebarOpen}
+        onSidebarToggle={toggleSidebar}
+        onAiOpen={toggleAiSidebar}
+        aiOpen={aiSidebarOpen}
+      />
+      <button
+        className={`ui-scrim${sidebarOpen ? ' isVisible' : ''}`}
+        type="button"
+        aria-label="Close menu"
+        tabIndex={sidebarOpen && isMobile ? 0 : -1}
+        onClick={closeSidebar}
+      />
+      <Sidebar open={sidebarOpen} onMobileNavigate={closeMobileSidebar} onExpand={() => setSidebarOpen(true)} />
       <AiSidebar open={aiSidebarOpen} onClose={closeAiSidebar} />
       <main className="layoutMain">
-        <div key={location.pathname} className="page-enter"><Outlet /></div>
+        <div key={location.pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

@@ -4,7 +4,7 @@ import Topbar from './Topbar';
 export default function StudentLayout() {
   return (
     <div className="appShell">
-      <Topbar title="Student Dashboard" dashboardPath="/student/dashboard" headerClassName="topbarStudent" />
+      <Topbar title="My dashboard" dashboardPath="/student/dashboard" />
       <main className="layoutMain" style={{ marginLeft: 0, width: '100%' }}>
         <Outlet />
       </main>

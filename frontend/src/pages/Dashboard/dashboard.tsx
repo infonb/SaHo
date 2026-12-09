@@ -1,34 +1,35 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  FiChevronDown,
+  FiAlertCircle,
+  FiArrowRight,
+  FiCalendar,
+  FiChevronRight,
   FiClock,
+  FiHeart,
   FiMapPin,
   FiPlus,
+  FiRefreshCw,
   FiUserPlus,
-  FiUser,
   FiUsers,
 } from 'react-icons/fi';
+import { getDashboardStats } from '../../api/dashboardApi';
 import { getSponsors } from '../../api/sponsorApi';
 import { getStudents } from '../../api/studentApi';
-import { getDashboardStats } from '../../api/dashboardApi';
-import DataTable from '../../components/common/DataTable';
+import StudentPhoto from '../../components/common/StudentPhoto';
+import Avatar from '../../components/common/Avatar';
+import Button from '../../components/common/Button';
+import { Alert, Card, EmptyState, Page, SegmentedControl, Skeleton, StatCard, StatGrid } from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
 import type { DashboardData, SponsorView, StudentView } from '../../types';
+import StudentDetailModal from '../Students/StudentDetailModal';
+import { BarList, YearChart, formatNumber, formatPercent, type BarListItem } from './DashboardCharts';
+import { LuSprout } from 'react-icons/lu';
 import '../../styles/dashboard.css';
 
-const EMPTY_DASHBOARD: DashboardData = {
-  studentSummary: { totalStudents: 0, boysCount: 0, girlsCount: 0 },
-  villageSummary: { totalVillages: 0, totalMandals: 0, totalDistricts: 0 },
-  studentCategory: { orphanCount: 0, semiOrphanCount: 0 },
-  upcomingEvents: [],
-  ageDistribution: { age10To11: 0, age12To13: 0, age14To15: 0, age16Plus: 0 },
-  studentsByLocation: [],
-  yearlyStudentData: [],
-};
+/* ---------- Data helpers ---------- */
 
-type Tone = 'blue' | 'green' | 'pink' | 'orange' | 'purple';
-
-function normalizeDashboardData(data?: Partial<DashboardData> | null): DashboardData {
+function normalize(data?: Partial<DashboardData> | null): DashboardData {
   return {
     studentSummary: {
       totalStudents: data?.studentSummary?.totalStudents ?? 0,
@@ -52,693 +53,616 @@ function normalizeDashboardData(data?: Partial<DashboardData> | null): Dashboard
       age16Plus: data?.ageDistribution?.age16Plus ?? 0,
     },
     studentsByLocation: data?.studentsByLocation ?? [],
-    yearlyStudentData: data?.yearlyStudentData ?? [],
+    yearlyStudentData: [...(data?.yearlyStudentData ?? [])].sort((a, b) => a.year - b.year),
   };
 }
 
-function formatNumber(value: number) {
-  return new Intl.NumberFormat('en-IN').format(value);
+/** Parses "YYYY-MM-DD" as a local date so it never shifts a day across time zones. */
+function parseDate(value?: string | null) {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  const date = match ? new Date(+match[1], +match[2] - 1, +match[3]) : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function formatPercent(value: number, total: number) {
-  if (!total) {
-    return '0%';
-  }
-  return `${Math.round((value / total) * 100)}%`;
+function daysFromToday(date: Date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(date);
+  target.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 }
 
-function formatMonthDay(dateValue?: string | null) {
-  if (!dateValue) {
-    return { month: '--', day: '--' };
-  }
-  const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) {
-    return { month: '--', day: '--' };
-  }
-
-  return {
-    month: date.toLocaleString('en-US', { month: 'short' }).toUpperCase(),
-    day: String(date.getDate()).padStart(2, '0'),
-  };
+function relativeDay(days: number) {
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days < 0) return `${Math.abs(days)} days ago`;
+  if (days < 7) return `In ${days} days`;
+  if (days < 60) return `In ${Math.round(days / 7)} weeks`;
+  return `In ${Math.round(days / 30)} months`;
 }
 
-function formatLongDate(dateValue?: string | null) {
-  if (!dateValue) {
-    return 'Date not available';
-  }
-  const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) {
-    return dateValue;
-  }
-  return date.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+function formatTime(value?: string | null) {
+  const match = value?.trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return value?.trim() || '';
+  const hours = +match[1];
+  return `${hours % 12 || 12}:${match[2]} ${hours < 12 ? 'AM' : 'PM'}`;
 }
 
-function formatTime(timeValue?: string | null) {
-  return timeValue?.trim() ;
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 
-function getLocationLabel(item: { mandalName?: string | null }) {
-  return item.mandalName?.trim() || 'Unnamed location';
+function displayName(username?: string) {
+  const base = username?.split('@')[0]?.trim();
+  if (!base) return 'Admin';
+  return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
-function buildLegend(
-  items: Array<{ label: string; value: number; tone: Tone }>,
-  total: number,
-) {
-  return items.map((item) => ({
-    label: item.label,
-    tone: item.tone,
-    value: `${formatNumber(item.value)} (${formatPercent(item.value, total)})`,
-  }));
-}
+/* ---------- Small building blocks ---------- */
 
-function LineChart({ data }: { data: DashboardData['yearlyStudentData'] }) {
-  const width = 740;
-  const height = 260;
-  const chartLeft = 56;
-  const chartRight = width - 22;
-  const chartTop = 20;
-  const chartBottom = height - 32;
-  const series = data ?? [];
-
-  if (!series.length) {
-    return (
-      <div className="dashboardEmptyState">
-        Yearly trends will appear here once the dashboard data is available.
-      </div>
-    );
-  }
-
-  const lineYears = series.map((item) => String(item.year));
-  const boyValues = series.map((item) => item.boysCount ?? 0);
-  const girlValues = series.map((item) => item.girlsCount ?? 0);
-  const totalValues = series.map((item) => item.totalStudents ?? 0);
-  const allValues = [...boyValues, ...girlValues, ...totalValues, 0];
-  const scaleMax = Math.max(10, ...allValues);
-  const ticks = Array.from({ length: 6 }, (_, index) => Math.round((scaleMax * index) / 5));
-  const usableWidth = chartRight - chartLeft;
-  const usableHeight = chartBottom - chartTop;
-
-  const formatPoint = (value: number, index: number) => {
-    const x =
-      series.length === 1
-        ? (chartLeft + chartRight) / 2
-        : chartLeft + (usableWidth * index) / (series.length - 1);
-    const y = chartBottom - (value / scaleMax) * usableHeight;
-    return { x, y };
-  };
-
-  const buildPoints = (values: number[]) =>
-    values
-      .map((value, index) => {
-        const point = formatPoint(value, index);
-        return `${point.x},${point.y}`;
-      })
-      .join(' ');
-
+/** Decorative sprout for the hero band. Every shape sits inside the viewBox, so nothing is ever clipped. */
+function HeroArt() {
+  const leaf = 'M0 0C14-16 44-20 66-6 48 10 18 12 0 0Z';
   return (
-    <svg
-      className="dashboardLineChart"
-      viewBox={`0 0 ${width} ${height}`}
-      aria-label="Year wise student count chart"
-    >
-      <line
-        className="chartAxisLine"
-        x1={chartLeft}
-        x2={chartLeft}
-        y1={chartTop}
-        y2={chartBottom}
-      />
-      {ticks.map((tick) => {
-        const y = chartBottom - (tick / scaleMax) * (chartBottom - chartTop);
-        return (
-          <g key={tick}>
-            <line className="chartGrid" x1={chartLeft} x2={chartRight} y1={y} y2={y} />
-            <text className="chartAxisLabel" x="34" y={y + 4} textAnchor="end">
-              {tick}
-            </text>
-          </g>
-        );
-      })}
-      {lineYears.map((year, index) => {
-        const x =
-          series.length === 1
-            ? (chartLeft + chartRight) / 2
-            : chartLeft + (usableWidth * index) / (series.length - 1);
-        return (
-          <text
-            key={year}
-            className="chartYear"
-            x={x}
-            y={height - 6}
-            textAnchor="middle"
-          >
-            {year}
-          </text>
-        );
-      })}
-      <polyline className="chartLine blue" points={buildPoints(boyValues)} />
-      <polyline className="chartLine pink" points={buildPoints(girlValues)} />
-      <polyline className="chartLine green" points={buildPoints(totalValues)} />
-      {boyValues.map((value, index) => {
-        const point = formatPoint(value, index);
-        return (
-          <g key={`boys-${lineYears[index]}`}>
-            <circle className="chartDot blue" cx={point.x} cy={point.y} r="5" />
-            <text className="chartValue blue" x={point.x} y={point.y - 12} textAnchor="middle">
-              {value}
-            </text>
-          </g>
-        );
-      })}
-      {girlValues.map((value, index) => {
-        const point = formatPoint(value, index);
-        return (
-          <g key={`girls-${lineYears[index]}`}>
-            <circle className="chartDot pink" cx={point.x} cy={point.y} r="5" />
-            <text className="chartValue pink" x={point.x} y={point.y + 20} textAnchor="middle">
-              {value}
-            </text>
-          </g>
-        );
-      })}
-      {totalValues.map((value, index) => {
-        const point = formatPoint(value, index);
-        return (
-          <g key={`total-${lineYears[index]}`}>
-            <circle className="chartDot green" cx={point.x} cy={point.y} r="5" />
-            <text className="chartValue green" x={point.x} y={point.y - 12} textAnchor="middle">
-              {value}
-            </text>
-          </g>
-        );
-      })}
+    <svg className="db-heroArt" viewBox="0 0 200 206" aria-hidden="true" focusable="false">
+      <circle cx="100" cy="112" r="86" className="db-heroHalo" />
+      <ellipse cx="100" cy="196" rx="44" ry="7" className="db-heroSoil" />
+      <path d="M100 194C98 150 96 104 101 58" className="db-heroStem" />
+      <path d={leaf} className="db-heroLeaf" transform="translate(100 152) rotate(-160)" />
+      <path d={leaf} className="db-heroLeaf" transform="translate(100 130) rotate(-24)" />
+      <path d={leaf} className="db-heroLeaf isBright" transform="translate(99 102) rotate(-150) scale(0.9)" />
+      <path d={leaf} className="db-heroLeaf isBright" transform="translate(100 82) rotate(-34) scale(0.9)" />
+      <path d={leaf} className="db-heroLeaf isBright" transform="translate(101 60) rotate(-96) scale(0.7)" />
     </svg>
   );
 }
 
-function DonutChart({
-  title,
-  center,
-  segments,
-  legend,
-}: {
-  title: string;
-  center: string;
-  segments: Array<{ value: number; tone: string }>;
-  legend: Array<{ label: string; value: string; tone: Tone }>;
-}) {
-  const size = 184;
-  const strokeWidth = 18;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const sum = segments.reduce((acc, segment) => acc + segment.value, 0);
-  const gapSize = 1;
-  let offset = 0;
-
+function ViewAll({ onClick, label = 'View all' }: { onClick: () => void; label?: string }) {
   return (
-    <article className="dashboardCard dashboardDonutCard">
-      <h3>{title}</h3>
-      <div className="donutLayout">
-        <div className="donutWrap">
-          <svg viewBox={`0 0 ${size} ${size}`}>
-            <circle
-              className="donutTrack"
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              strokeWidth={strokeWidth}
-            />
-            {sum > 0 ? (
-              <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
-                {segments.map((segment, index) => {
-                  const rawDash = (segment.value / sum) * circumference;
-                  const dash = Math.max(1, rawDash - gapSize);
-                  const node = (
-                    <circle
-                      key={index}
-                      className="donutSeg"
-                      cx={size / 2}
-                      cy={size / 2}
-                      r={radius}
-                      stroke={segment.tone}
-                      strokeWidth={strokeWidth}
-                      strokeDasharray={`${dash} ${circumference - dash}`}
-                      strokeDashoffset={-offset}
-                    />
-                  );
-                  offset += rawDash;
-                  return node;
-                })}
-              </g>
-            ) : null}
-          </svg>
-          <div className="donutCenter">
-            <strong>{center}</strong>
-            <span>Students</span>
-          </div>
-        </div>
-        <div className="donutLegend">
-          {legend.length ? (
-            legend.map((item) => (
-              <div key={item.label} className="donutLegendRow">
-                <span>
-                  <i className={`legendDot ${item.tone}`} />
-                  {item.label}
-                </span>
-                <strong>{item.value}</strong>
-              </div>
-            ))
-          ) : (
-            <div className="dashboardEmptyState">No breakdown available.</div>
-          )}
-        </div>
-      </div>
-    </article>
+    <button type="button" className="ui-textBtn" onClick={onClick}>
+      {label} <FiArrowRight />
+    </button>
   );
 }
 
+const AGE_GROUPS: Array<{ key: keyof DashboardData['ageDistribution']; label: string }> = [
+  { key: 'age10To11', label: '10–11 years' },
+  { key: 'age12To13', label: '12–13 years' },
+  { key: 'age14To15', label: '14–15 years' },
+  { key: 'age16Plus', label: '16+ years' },
+];
+
+const RANGE_OPTIONS = [
+  { value: 3, label: '3Y' },
+  { value: 5, label: '5Y' },
+  { value: 0, label: 'All' },
+];
+
+const MAX_LOCATIONS = 6;
+
+/* ---------- Page ---------- */
+
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [dashboard, setDashboard] = useState<DashboardData>(EMPTY_DASHBOARD);
+  const { user } = useAuth();
+
+  const [dashboard, setDashboard] = useState<DashboardData>(() => normalize());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const [recentStudents, setRecentStudents] = useState<StudentView[]>([]);
   const [recentSponsors, setRecentSponsors] = useState<SponsorView[]>([]);
   const [recentLoading, setRecentLoading] = useState(true);
+  const [recentErrors, setRecentErrors] = useState({ students: false, sponsors: false });
+
+  const [yearRange, setYearRange] = useState(5);
+  const [selectedStudent, setSelectedStudent] = useState<StudentView | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(null);
+    getDashboardStats()
+      .then((data) => active && setDashboard(normalize(data)))
+      .catch(() => active && setError("We couldn't load the dashboard figures. Check your connection and try again."))
+      .finally(() => active && setLoading(false));
 
-    const loadDashboard = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await getDashboardStats();
-        if (!active) {
-          return;
-        }
-        setDashboard(normalizeDashboardData(data));
-      } catch {
-        if (active) {
-          setError('Unable to load dashboard data from the server.');
-          setDashboard(EMPTY_DASHBOARD);
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadDashboard();
+    setRecentLoading(true);
+    Promise.allSettled([
+      getStudents({ pageNumber: 1, pageSize: 5, sortColumn: 'student_id', sortDirection: 'DESC' }),
+      getSponsors(undefined, { pageNumber: 1, pageSize: 5, sortColumn: 'sponsor_id', sortDirection: 'DESC' }),
+    ]).then(([students, sponsors]) => {
+      if (!active) return;
+      setRecentStudents(students.status === 'fulfilled' ? students.value.students.slice(0, 5) : []);
+      setRecentSponsors(sponsors.status === 'fulfilled' ? sponsors.value.slice(0, 5) : []);
+      setRecentErrors({ students: students.status === 'rejected', sponsors: sponsors.status === 'rejected' });
+      setRecentLoading(false);
+    });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
-  useEffect(() => {
-    let active = true;
-
-    const loadRecentRecords = async () => {
-      setRecentLoading(true);
-      try {
-        const [studentsResult, sponsorsResult] = await Promise.allSettled([
-          getStudents({
-            pageNumber: 1,
-            pageSize: 5,
-            sortColumn: 'student_id',
-            sortDirection: 'DESC',
-          }),
-          getSponsors(undefined, {
-            pageNumber: 1,
-            pageSize: 5,
-            sortColumn: 'sponsor_id',
-            sortDirection: 'DESC',
-          }),
-        ]);
-
-        if (!active) {
-          return;
-        }
-
-        setRecentStudents(
-          studentsResult.status === 'fulfilled' ? studentsResult.value.students.slice(0, 5) : [],
-        );
-        setRecentSponsors(
-          sponsorsResult.status === 'fulfilled' ? sponsorsResult.value.slice(0, 5) : [],
-        );
-      } finally {
-        if (active) {
-          setRecentLoading(false);
-        }
+  const retry = useCallback(() => setReloadKey((key) => key + 1), []);
+  const unavailable = !loading && !!error;
+  const unavailableState = (
+    <EmptyState
+      icon={<FiAlertCircle />}
+      text="Couldn't load this section."
+      action={
+        <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={retry}>
+          <FiRefreshCw /> Retry
+        </button>
       }
-    };
-
-    void loadRecentRecords();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const totalStudents = dashboard.studentSummary.totalStudents;
-  const totalVillages = dashboard.villageSummary.totalVillages;
-  const totalMandals = dashboard.villageSummary.totalMandals;
-  const totalDistricts = dashboard.villageSummary.totalDistricts;
-  const orphanCount = dashboard.studentCategory.orphanCount;
-  const semiOrphanCount = dashboard.studentCategory.semiOrphanCount;
-  const totalAgeCount =
-    dashboard.ageDistribution.age10To11 +
-    dashboard.ageDistribution.age12To13 +
-    dashboard.ageDistribution.age14To15 +
-    dashboard.ageDistribution.age16Plus;
-  const totalLocationCount = dashboard.studentsByLocation.reduce(
-    (sum, item) => sum + (item.studentCount ?? 0),
-    0,
+    />
   );
 
-  const ageLegend = buildLegend(
-    [
-      { label: '10 - 11 Years', value: dashboard.ageDistribution.age10To11, tone: 'blue' },
-      { label: '12 - 13 Years', value: dashboard.ageDistribution.age12To13, tone: 'green' },
-      { label: '14 - 15 Years', value: dashboard.ageDistribution.age14To15, tone: 'pink' },
-      { label: '16+ Years', value: dashboard.ageDistribution.age16Plus, tone: 'orange' },
-    ],
-    totalAgeCount,
-  );
+  /* Derived values */
+  const { studentSummary, villageSummary, studentCategory, ageDistribution } = dashboard;
+  const total = studentSummary.totalStudents;
+  const supportedCount = studentCategory.orphanCount + studentCategory.semiOrphanCount;
 
-  const locationLegend = buildLegend(
-    dashboard.studentsByLocation.map((item, index) => ({
-      label: getLocationLabel(item),
-      value: item.studentCount ?? 0,
-      tone: ['blue', 'green', 'pink', 'purple', 'orange'][index % 5] as Tone,
-    })),
-    totalLocationCount,
+  const events = useMemo(
+    () =>
+      dashboard.upcomingEvents
+        .map((event) => {
+          const date = parseDate(event.eventDate);
+          return { ...event, date, days: date ? daysFromToday(date) : null };
+        })
+        .sort((a, b) => (a.date?.getTime() ?? Infinity) - (b.date?.getTime() ?? Infinity)),
+    [dashboard.upcomingEvents],
   );
+  const nextEvent = events.find((event) => event.days !== null && event.days >= 0) ?? null;
 
-  const eventRows = dashboard.upcomingEvents.map((event, index) => {
-    const date = formatMonthDay(event.eventDate);
-    const dateTone = ['green', 'amber', 'purple'][index % 3];
-    return {
-      key: `${event.remId ?? index}-${event.title}`,
-      date,
-      dateTone,
-      title: event.title || 'Untitled event',
-      venue: event.venue || 'Venue not set',
-      fullDate: formatLongDate(event.eventDate),
-      time: formatTime(event.eventTime),
-    };
+  const years = dashboard.yearlyStudentData;
+  const visibleYears = yearRange ? years.slice(-yearRange) : years;
+  const rangeOptions = RANGE_OPTIONS.filter((option) => option.value === 0 || option.value < years.length);
+
+  const ageItems: BarListItem[] = AGE_GROUPS.map((group) => ({
+    label: group.label,
+    value: ageDistribution[group.key],
+  }));
+  const ageTotal = ageItems.reduce((sum, item) => sum + item.value, 0);
+
+  const locationItems = useMemo<BarListItem[]>(() => {
+    const sorted = dashboard.studentsByLocation
+      .map((item) => ({ label: item.mandalName?.trim() || 'Unassigned', value: item.studentCount ?? 0 }))
+      .sort((a, b) => b.value - a.value);
+    if (sorted.length <= MAX_LOCATIONS) return sorted;
+    const rest = sorted.slice(MAX_LOCATIONS - 1);
+    return [
+      ...sorted.slice(0, MAX_LOCATIONS - 1),
+      { label: `${rest.length} other mandals`, value: rest.reduce((sum, item) => sum + item.value, 0) },
+    ];
+  }, [dashboard.studentsByLocation]);
+  const locationTotal = locationItems.reduce((sum, item) => sum + item.value, 0);
+
+  const todayLabel = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
   });
 
-  const recentStudentRows = recentStudents.map((student) => [
-    student.student_id,
-    <span
-      key={`student-${student.student_id}-name`}
-      className="dashboardRecentCell"
-      title={student.studentName ?? student.full_name}
-    >
-      {student.studentName ?? student.full_name}
-    </span>,
-    <span
-      key={`student-${student.student_id}-school`}
-      className="dashboardRecentCell"
-      title={student.sch_name}
-    >
-      {student.sch_name}
-    </span>,
-  ]);
-
-  const recentSponsorRows = recentSponsors.map((sponsor) => [
-    sponsor.sponsor_id,
-    <span
-      key={`sponsor-${sponsor.sponsor_id}-name`}
-      className="dashboardRecentCell"
-      title={sponsor.sponsorName}
-    >
-      {sponsor.sponsorName}
-    </span>,
-    <span
-      key={`sponsor-${sponsor.sponsor_id}-nationality`}
-      className="dashboardRecentCell"
-      title={sponsor.nationality}
-    >
-      {sponsor.nationality}
-    </span>,
-  ]);
-
-  const isRecentLoading = loading || recentLoading;
-
   return (
-    <div className="dashboardScreen">
-      <section className="dashboardHero">
-        <div className="dashboardGreeting">
-          <h1>Welcome back, Admin!</h1>
-          <p>
-            Here&apos;s the latest snapshot from your live dashboard
-            {loading ? ' while we load the data...' : '.'}
+    <Page>
+      {error ? (
+        <Alert
+          action={
+            <Button size="sm" variant="secondary" type="button" onClick={retry}>
+              <FiRefreshCw /> Retry
+            </Button>
+          }
+        >
+          {error}
+        </Alert>
+      ) : null}
+
+      <section className="db-hero" aria-labelledby="db-hero-title">
+        <div className="db-heroBody">
+          <p className="db-heroEyebrow">
+            <LuSprout aria-hidden="true" /> {todayLabel}
           </p>
-        </div>
-      </section>
-
-      {error ? <div className="toast error">{error}</div> : null}
-
-      <section className="student-stats-grid grid-cols-4 ">
-        <article className="reminderRecordCard ">
-          <div className="statHeader">
-            <div className="stat-card-icon">
-              <FiUsers />
-            </div>
-            <div className="stat-card-label">Total Students</div>
-          </div>
-          <strong className="statValue">
-            {loading ? '...' : formatNumber(totalStudents)}
-          </strong>
-          <div className="statSplit">
-            <div className="stat-card-note">
-              Boys{' '}
-              <strong className="tone-blue">
-                {loading ? '...' : formatNumber(dashboard.studentSummary.boysCount)}
-              </strong>
-            </div>
-            <span className="dividerLine" />
-            <div className="stat-card-note">
-              Girls{' '}
-              <strong className="tone-pink">
-                {loading ? '...' : formatNumber(dashboard.studentSummary.girlsCount)}
-              </strong>
-            </div>
-          </div>
-        </article>
-
-        <article className="reminderRecordCard ">
-          <div className="statHeader">
-            <div className="stat-card-icon">
-              <FiMapPin />
-            </div>
-            <div className="stat-card-label">Total Villages </div>
-          </div>
-          <strong className="statValue tone-green">
-            {loading ? '...' : formatNumber(totalVillages)}
-          </strong>
-          <div className="statSplit">
-            <div className="stat-card-note">
-              Mandals
-              {' '}
-              <strong className="tone-green">
-                {loading ? '...' : formatNumber(totalMandals)}
-              </strong>
-            </div>
-            <span className="dividerLine" />
-            <div className="stat-card-note">
-              Districts
-              {' '}
-              <strong className="tone-green">
-                {loading ? '...' : formatNumber(totalDistricts)}
-              </strong>
-            </div>
-          </div>
-        </article>
-
-        <article className="reminderRecordCard ">
-          <div className="statHeader">
-            <div className="stat-card-icon purple">
-              <FiUser />
-            </div>
-            <div className="stat-card-label">Student Category</div>
-          </div>
-          <div className="categoryRows">
-            <div>
-              <div className="stat-card-note">Orphans</div>
-              <strong className="tone-black">{loading ? '...' : formatNumber(orphanCount)}</strong>
-            </div>
-            <div>
-              <div className="stat-card-note">Semi-Orphans</div>
-              <strong className="tone-black">{loading ? '...' : formatNumber(semiOrphanCount)}</strong>
-            </div>
-          </div>
-        </article>
-
-        <article className="reminderRecordCard">
-          <div className="statHeader">
-            <div className="stat-card-icon">
-              <FiUserPlus />
-            </div>
-            <div className="stat-card-label">Add Student</div>
-          </div>
-          <p className="addStudentDescription"></p>
-          <div className="add-student-action">
-            <button type="button" className="btn btnGreen" onClick={() => navigate('/students/add')}>
-            <FiPlus size={18} />
-            &nbsp;Add Student
-            </button>
-          </div>
-        </article>
-      </section>
-
-      <section className="dashboardMiddleRow">
-        <article className="dashboardCard chartCard">
-          <div className="cardHeader">
-            <h2>Year Wise Student Count</h2>
-            <button type="button" className="pillButton">
-              Last {dashboard.yearlyStudentData.length || 0} Years <FiChevronDown />
-            </button>
-          </div>
-          <div className="chartLegend">
-            <span>
-              <i className="legendDot blue" />
-              Boys
-            </span>
-            <span>
-              <i className="legendDot pink" />
-              Girls
-            </span>
-            <span>
-              <i className="legendDot green" />
-              Total
-            </span>
-          </div>
-          <div className="chartWrap">
-            <LineChart data={dashboard.yearlyStudentData} />
-          </div>
-        </article>
-
-        <article className="dashboardCard eventsCard">
-          <div className="cardHeader">
-            <h2 className="eventsTitle">Upcoming Events</h2>
+          <h1 id="db-hero-title" className="db-heroTitle">
+            {greeting()}, {displayName(user?.username)}
+          </h1>
+          <p className="db-heroText">
+            {loading ? (
+              "Gathering today's figures…"
+            ) : unavailable ? (
+              "Here's where SaHo stands today."
+            ) : (
+              <>
+                Together we're supporting <b>{formatNumber(total)} students</b> across{' '}
+                <b>{formatNumber(villageSummary.totalVillages)} villages</b>.
+                {nextEvent ? (
+                  <>
+                    {' '}
+                    Next up: <b>{nextEvent.title || 'an event'}</b> {relativeDay(nextEvent.days ?? 0).toLowerCase()}.
+                  </>
+                ) : null}
+              </>
+            )}
+          </p>
+          <div className="db-heroActions">
             <button
               type="button"
-              className="linkButton"
-              onClick={() => navigate('/reminders')}
+              className="ui-btn ui-btn--md db-heroBtn isPrimary"
+              onClick={() => navigate('/students/add')}
             >
-              View All
+              <FiUserPlus /> Add student
+            </button>
+            <button type="button" className="ui-btn ui-btn--md db-heroBtn" onClick={() => navigate('/sponsors/add')}>
+              <FiHeart /> Add sponsor
+            </button>
+            <button
+              type="button"
+              className="ui-btn ui-btn--md db-heroBtn"
+              onClick={() => navigate('/reminders/create')}
+            >
+              <FiCalendar /> New event
             </button>
           </div>
-          <div className="eventList">
-            {eventRows.length ? (
-              eventRows.map((event) => (
-                <div className="eventRow" key={event.key}>
-                  <div className={`eventDateBox tone-${event.dateTone}`}>
-                    <span className="eventMonth">{event.date.month}</span>
-                    <strong className="eventDay">{event.date.day}</strong>
-                  </div>
-                  <div className="eventInfo">
-                    <h3 className="eventTitle">{event.title}</h3>
-                    <p className="eventVenue">{event.venue}</p>
-                  </div>
-                  <div className="eventDateTime">
-                    <FiClock className="eventClockIcon" />
-                    <div className="eventDateTimeInner">
-                      <span className="eventFullDate">{event.fullDate}</span>
-                      <span className="eventTime">{event.time}</span>
-                    </div>
+        </div>
+        <HeroArt />
+      </section>
+
+      {/* KPI tiles overlap the hero */}
+      <div className="db-kpis">
+        <StatGrid label="Key figures">
+          <StatCard
+            icon={<FiUsers />}
+            label="Total students"
+            loading={loading}
+            unavailable={unavailable}
+            onClick={() => navigate('/students')}
+            actionLabel={`Total students: ${total}. Open students list`}
+            value={formatNumber(total)}
+            note={
+              <div className="db-split">
+                <div className="db-splitBar" aria-hidden="true">
+                  <span className="boys" style={{ flexGrow: studentSummary.boysCount || 0 }} />
+                  <span className="girls" style={{ flexGrow: studentSummary.girlsCount || 0 }} />
+                </div>
+                <div className="db-splitLegend">
+                  <span>
+                    <i className="db-dot boys" />
+                    {formatNumber(studentSummary.boysCount)} boys
+                  </span>
+                  <span>
+                    <i className="db-dot girls" />
+                    {formatNumber(studentSummary.girlsCount)} girls
+                  </span>
+                </div>
+              </div>
+            }
+          />
+          <StatCard
+            icon={<FiMapPin />}
+            tone="earth"
+            label="Villages reached"
+            loading={loading}
+            unavailable={unavailable}
+            onClick={() => navigate('/masters/village')}
+            actionLabel={`Villages reached: ${villageSummary.totalVillages}. Open villages`}
+            value={formatNumber(villageSummary.totalVillages)}
+            note={
+              <span>
+                Across <b>{formatNumber(villageSummary.totalMandals)}</b> mandals in{' '}
+                <b>{formatNumber(villageSummary.totalDistricts)}</b> districts
+              </span>
+            }
+          />
+          <StatCard
+            icon={<FiHeart />}
+            label="Orphans & semi-orphans"
+            loading={loading}
+            unavailable={unavailable}
+            value={
+              <>
+                {formatNumber(supportedCount)}
+                <span className="ui-statUnit">{formatPercent(supportedCount, total)} of students</span>
+              </>
+            }
+            note={
+              <span>
+                <b>{formatNumber(studentCategory.orphanCount)}</b> orphans ·{' '}
+                <b>{formatNumber(studentCategory.semiOrphanCount)}</b> semi-orphans
+              </span>
+            }
+          />
+          <StatCard
+            icon={<FiCalendar />}
+            tone="earth"
+            label="Next event"
+            loading={loading}
+            unavailable={unavailable}
+            onClick={() => navigate(nextEvent ? `/reminders/view/${nextEvent.remId}` : '/reminders')}
+            actionLabel={nextEvent ? `Next event: ${nextEvent.title}. Open event` : 'No upcoming events. Open events'}
+            value={
+              nextEvent ? (
+                <span className="db-statText">{relativeDay(nextEvent.days ?? 0)}</span>
+              ) : (
+                <span className="db-statText ui-muted">None scheduled</span>
+              )
+            }
+            note={
+              nextEvent ? (
+                <span className="db-ellipsis" title={nextEvent.title}>
+                  <b>{nextEvent.title || 'Untitled event'}</b> ·{' '}
+                  {nextEvent.date?.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                </span>
+              ) : (
+                <span>Plan one from the events page</span>
+              )
+            }
+          />
+        </StatGrid>
+      </div>
+
+      {/* Trend + events */}
+      <div className="ui-split">
+        <Card
+          title="Students by year"
+          subtitle="Boys and girls enrolled each academic year"
+          actions={
+            rangeOptions.length > 1 ? (
+              <SegmentedControl
+                label="Year range"
+                value={yearRange}
+                onChange={setYearRange}
+                options={rangeOptions.map((option) => ({ value: option.value, label: option.label }))}
+              />
+            ) : null
+          }
+        >
+          {loading ? (
+            <Skeleton height={260} />
+          ) : unavailable ? (
+            unavailableState
+          ) : visibleYears.length ? (
+            <>
+              <div className="db-legend">
+                <span>
+                  <i className="db-dot boys" />
+                  Boys
+                </span>
+                <span>
+                  <i className="db-dot girls" />
+                  Girls
+                </span>
+                <span className="db-legendNote">Number above each pair is the year's total</span>
+              </div>
+              <YearChart data={visibleYears} />
+            </>
+          ) : (
+            <EmptyState icon={<FiUsers />} text="Year-wise numbers will appear once students are enrolled." />
+          )}
+        </Card>
+
+        <Card
+          title="Upcoming events"
+          subtitle={!loading && events.length ? `${events.length} scheduled` : undefined}
+          actions={<ViewAll onClick={() => navigate('/reminders')} />}
+        >
+          {loading ? (
+            <div className="ui-list">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="ui-listRow" style={{ cursor: 'default' }}>
+                  <Skeleton width={48} height={52} />
+                  <div className="ui-cellText" style={{ flex: 1, gap: 6 }}>
+                    <Skeleton width="60%" />
+                    <Skeleton width="40%" height={12} />
                   </div>
                 </div>
-              ))
-            ) : (
-              <div className="dashboardEmptyState">
-                No upcoming events found in the dashboard payload.
-              </div>
-            )}
-          </div>
-        </article>
-      </section>
+              ))}
+            </div>
+          ) : unavailable ? (
+            unavailableState
+          ) : events.length ? (
+            <ul className="ui-list">
+              {events.slice(0, 5).map((event, index) => (
+                <li key={event.remId ?? index}>
+                  <button
+                    type="button"
+                    className="ui-listRow"
+                    onClick={() => navigate(`/reminders/view/${event.remId}`)}
+                  >
+                    <span className="ui-dateTile">
+                      <small>{event.date?.toLocaleString('en-US', { month: 'short' }) ?? '—'}</small>
+                      <strong>{event.date ? String(event.date.getDate()).padStart(2, '0') : '—'}</strong>
+                    </span>
+                    <span className="ui-cellText" style={{ flex: 1 }}>
+                      <span className="ui-cellTitle">{event.title || 'Untitled event'}</span>
+                      <span className="ui-cellSub">
+                        {event.venue ? (
+                          <>
+                            <FiMapPin /> {event.venue}
+                          </>
+                        ) : (
+                          'Venue not set'
+                        )}
+                        {formatTime(event.eventTime) ? (
+                          <>
+                            <FiClock /> {formatTime(event.eventTime)}
+                          </>
+                        ) : null}
+                      </span>
+                    </span>
+                    {event.days !== null ? (
+                      <span className={`db-chip ${event.days <= 7 ? 'soon' : ''}`}>{relativeDay(event.days)}</span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={<FiCalendar />}
+              text="No upcoming events."
+              action={
+                <button
+                  type="button"
+                  className="ui-btn ui-btn--secondary ui-btn--sm"
+                  onClick={() => navigate('/reminders/create')}
+                >
+                  <FiPlus /> Create event
+                </button>
+              }
+            />
+          )}
+        </Card>
+      </div>
 
-      <section className="dashboardBottomRow">
-        <DonutChart
-          title="Age Group Distribution"
-          center={loading ? '...' : formatNumber(totalStudents)}
-          segments={[
-            { value: dashboard.ageDistribution.age10To11, tone: '#4f71e6' },
-            { value: dashboard.ageDistribution.age12To13, tone: '#3fb34f' },
-            { value: dashboard.ageDistribution.age14To15, tone: '#f04a7d' },
-            { value: dashboard.ageDistribution.age16Plus, tone: '#f5a524' },
-          ]}
-          legend={ageLegend}
-        />
-        <DonutChart
-          title="Students by Location"
-          center={loading ? '...' : formatNumber(totalStudents)}
-          segments={dashboard.studentsByLocation.map((item, index) => ({
-            value: item.studentCount ?? 0,
-            tone: ['#4f71e6', '#3fb34f', '#f04a7d', '#8b5cf6', '#f5a524'][index % 5],
-          }))}
-          legend={locationLegend}
-        />
-      </section>
+      {/* Distributions */}
+      <div className="ui-halves">
+        <Card title="Age groups" subtitle="Current age of enrolled students">
+          {loading ? (
+            <Skeleton height={180} />
+          ) : unavailable ? (
+            unavailableState
+          ) : ageTotal ? (
+            <BarList items={ageItems} total={ageTotal} />
+          ) : (
+            <EmptyState
+              icon={<FiUsers />}
+              text="Age groups will appear once students have a date of birth on record."
+            />
+          )}
+        </Card>
+        <Card
+          title="Students by mandal"
+          subtitle={
+            !loading && !unavailable ? `${formatNumber(dashboard.studentsByLocation.length)} mandals` : undefined
+          }
+        >
+          {loading ? (
+            <Skeleton height={180} />
+          ) : unavailable ? (
+            unavailableState
+          ) : locationItems.length ? (
+            <BarList items={locationItems} total={locationTotal} />
+          ) : (
+            <EmptyState icon={<FiMapPin />} text="No students have a mandal assigned yet." />
+          )}
+        </Card>
+      </div>
 
-      <section className="dashboardBottomRow dashboardRecentRow">
-        <article className="dashboardCard dashboardRecentCard">
-          <div className="cardHeader">
-            <h2>Recent Students</h2>
-            <button
-              type="button"
-              className="linkButton"
-              onClick={() => navigate('/students')}
-            >
-              View All
-            </button>
-          </div>
-          <DataTable
-            loading={isRecentLoading}
-            loadingRowCount={5}
-            columns={[
-              { key: 'id', label: 'ID', width: '72px' },
-              { key: 'student', label: 'Student', width: '52%' },
-              { key: 'school', label: 'School', width: '48%' },
-            ]}
-            rows={recentStudentRows}
+      {/* Recent records */}
+      <div className="ui-halves">
+        <Card title="Recently added students" actions={<ViewAll onClick={() => navigate('/students')} />}>
+          <RecentList
+            loading={recentLoading}
+            failed={recentErrors.students}
+            onRetry={retry}
+            emptyText="No students yet."
+            items={recentStudents.map((student, index) => {
+              const name = student.studentName?.trim() || student.full_name?.trim() || 'Unnamed student';
+              return {
+                key: student.student_id ?? `student-${index}`,
+                avatar: <StudentPhoto name={name} src={student.image_url} size="sm" />,
+                title: name,
+                meta: [student.sch_name, student.vil_name].filter(Boolean).join(' · ') || 'No school recorded',
+                badge: student.student_id ? `#${student.student_id}` : '',
+                onClick: () => setSelectedStudent(student),
+              };
+            })}
           />
-        </article>
-
-        <article className="dashboardCard dashboardRecentCard">
-          <div className="cardHeader">
-            <h2>Recent Sponsors</h2>
-            <button
-              type="button"
-              className="linkButton"
-              onClick={() => navigate('/sponsors')}
-            >
-              View All
-            </button>
-          </div>
-          <DataTable
-            loading={isRecentLoading}
-            loadingRowCount={5}
-            columns={[
-              { key: 'id', label: 'ID', width: '72px' },
-              { key: 'sponsor', label: 'Sponsor', width: '52%' },
-              { key: 'nationality', label: 'Nationality', width: '48%' },
-            ]}
-            rows={recentSponsorRows}
+        </Card>
+        <Card title="Recently added sponsors" actions={<ViewAll onClick={() => navigate('/sponsors')} />}>
+          <RecentList
+            loading={recentLoading}
+            failed={recentErrors.sponsors}
+            onRetry={retry}
+            emptyText="No sponsors yet."
+            items={recentSponsors.map((sponsor, index) => ({
+              key: sponsor.sponsor_id ?? `sponsor-${index}`,
+              avatar: <Avatar name={sponsor.sponsorName} size="sm" />,
+              title: sponsor.sponsorName || 'Unnamed sponsor',
+              meta: [sponsor.type, sponsor.nationality].filter(Boolean).join(' · ') || '—',
+              badge: sponsor.sponsor_id ? `#${sponsor.sponsor_id}` : '',
+              onClick: () => navigate(`/sponsors/view/${sponsor.sponsor_id}`),
+            }))}
           />
-        </article>
-      </section>
-    </div>
+        </Card>
+      </div>
+
+      <StudentDetailModal student={selectedStudent} onClose={() => setSelectedStudent(null)} />
+    </Page>
+  );
+}
+
+function RecentList({
+  loading,
+  failed,
+  onRetry,
+  emptyText,
+  items,
+}: {
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+  emptyText: string;
+  items: Array<{
+    key: number | string;
+    avatar: ReactNode;
+    title: string;
+    meta: string;
+    badge: string;
+    onClick: () => void;
+  }>;
+}) {
+  if (loading) {
+    return (
+      <div className="ui-list">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="ui-listRow" style={{ cursor: 'default' }}>
+            <Skeleton width={36} height={36} />
+            <div className="ui-cellText" style={{ flex: 1, gap: 6 }}>
+              <Skeleton width="55%" />
+              <Skeleton width="35%" height={12} />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (failed) {
+    return (
+      <EmptyState
+        icon={<FiAlertCircle />}
+        text="Couldn't load this list."
+        action={
+          <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={onRetry}>
+            <FiRefreshCw /> Retry
+          </button>
+        }
+      />
+    );
+  }
+  if (!items.length) return <EmptyState icon={<FiUsers />} text={emptyText} />;
+
+  return (
+    <ul className="ui-list">
+      {items.map((item) => (
+        <li key={item.key}>
+          <button type="button" className="ui-listRow" onClick={item.onClick}>
+            {item.avatar}
+            <span className="ui-cellText" style={{ flex: 1 }}>
+              <span className="ui-cellTitle">{item.title}</span>
+              <span className="ui-cellSub">{item.meta}</span>
+            </span>
+            {item.badge ? <span className="db-idBadge">{item.badge}</span> : null}
+            <FiChevronRight className="ui-statArrow" aria-hidden="true" />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

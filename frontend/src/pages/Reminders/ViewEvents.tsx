@@ -1,21 +1,47 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Button from '../../components/common/Button';
 import DataTable from '../../components/common/DataTable';
 import Pagination from '../../components/common/Pagination';
 import ConfirmModal from '../../components/common/ConfirmModal';
-import PageHeader from '../../components/common/PageHeader';
+import MultiSelectFilter from '../../components/common/MultiSelectFilter';
+import {
+  Alert,
+  CellMain,
+  EmptyState,
+  FilterPanel,
+  IconButton,
+  Page,
+  PageHeader,
+  RecordsHeader,
+  SearchInput,
+  SegmentedControl,
+  Skeleton,
+  StatCard,
+  StatGrid,
+  Tag,
+  type Tone,
+} from '../../components/ui';
 import { getDistricts, getMandals, getSchools, getStates, getVillages } from '../../api/locationApi';
 import { cancelReminder, getReminders, type ReminderDto } from '../../api/remindersApi';
 import { usePagination } from '../../hooks/usePagination';
 import { useToast } from '../../hooks/useToast';
 import EventDetailModal from './EventDetailModal';
 import { resolveImageUrl } from '../../utils/imageUrl';
-import { MdEventAvailable , MdEventBusy } from 'react-icons/md';
-import { FiArrowRight, FiCalendar, FiPlus,FiEdit2, FiTrash2  } from 'react-icons/fi';
-import { BsPlayCircle } from "react-icons/bs";
-import { HiOutlineCheckCircle, HiOutlineXMark } from "react-icons/hi2";
-import { LuSearch } from 'react-icons/lu';
+import {
+  FiCalendar,
+  FiCheckCircle,
+  FiChevronLeft,
+  FiChevronRight,
+  FiClock,
+  FiEdit2,
+  FiGrid,
+  FiList,
+  FiMapPin,
+  FiPlus,
+  FiSlash,
+  FiXCircle,
+} from 'react-icons/fi';
 
 // Event status type
 type EventStatus = 'upcoming' | 'ongoing' | 'completed' | 'cancelled';
@@ -28,43 +54,24 @@ const csvValues = (value?: string | null) =>
     .map((v) => v.trim())
     .filter(Boolean);
 
-const toggleCsvValue = (value: string | undefined, next: string) => {
-  const values = csvValues(value);
-  return values.includes(next)
-    ? values.filter((v) => v !== next).join(',')
-    : [...values, next].join(',');
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const STATUS_META: Record<EventStatus, { label: string; tone: Tone }> = {
+  upcoming: { label: 'Upcoming', tone: 'blue' },
+  ongoing: { label: 'Today', tone: 'amber' },
+  completed: { label: 'Completed', tone: 'green' },
+  cancelled: { label: 'Cancelled', tone: 'red' },
 };
 
-const limitText = (value: string | null | undefined, maxLength: number) => {
-  const text = String(value ?? '').trim();
-  if (!text) return '-';
-  return text.length > maxLength ? `${text.slice(0, maxLength).trim()}...` : text;
+/** Parses "YYYY-MM-DD" as a local date so it never shifts a day across time zones. */
+const parseEventDate = (value: string) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
+  const date = match ? new Date(+match[1], +match[2] - 1, +match[3]) : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const EVENT_CARD_TITLE_LIMIT = 30;
-const EVENT_CARD_LOCATION_LIMIT = 25;
-const EVENT_CARD_WINDOW_SIZE = 5;
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const CALENDAR_STATUS_LEGEND: { status: EventStatus; label: string }[] = [
-  { status: 'upcoming', label: 'Upcoming' },
-  { status: 'ongoing', label: 'Ongoing' },
-  { status: 'completed', label: 'Completed' },
-  { status: 'cancelled', label: 'Cancelled' },
-];
-const REMINDER_PANEL_FILTERS: { value: ReminderPanelFilter; label: string }[] = [
-  { value: 'all', label: 'All Reminders' },
-  { value: 'upcoming', label: 'Upcoming' },
-  { value: 'ongoing', label: 'Ongoing' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'cancelled', label: 'Cancelled' },
-];
-const REMINDER_PANEL_FILTER_COLORS: Record<ReminderPanelFilter, string> = {
-  all: '#64748b',
-  upcoming: '#2563eb',
-  ongoing: '#d97706',
-  completed: '#16a34a',
-  cancelled: '#dc2626',
-};
+const formatEventDate = (value: string) =>
+  parseEventDate(value)?.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) ?? '—';
 
 const uniqueCsvValues = (values: Array<string | null | undefined>) =>
   Array.from(new Set(values.flatMap((value) => csvValues(value))));
@@ -88,7 +95,7 @@ interface EventData {
 
 const inferStatus = (eventDate: string): EventStatus => {
   const today = new Date();
-  const d = new Date(eventDate);
+  const d = parseEventDate(eventDate) ?? new Date(eventDate);
   const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   if (d0.getTime() === t0.getTime()) return 'ongoing';
@@ -115,30 +122,14 @@ interface EventFilters {
   status?: string;
 }
 
-// Status badge component
-function StatusBadge({ status }: { status: EventStatus }) {
-  const statusClasses: Record<EventStatus, string> = {
-    upcoming: 'status-upcoming',
-    ongoing: 'status-ongoing',
-    completed: 'status-completed',
-    cancelled: 'status-cancelled',
-  };
-
-  const statusLabels: Record<EventStatus, string> = {
-    upcoming: 'Upcoming',
-    ongoing: 'Ongoing',
-    completed: 'Completed',
-    cancelled: 'Cancelled',
-  };
-
+function StatusTag({ status }: { status: EventStatus }) {
   return (
-    <span className={`status-badge ${statusClasses[status]}`}>
-      {statusLabels[status]}
-    </span>
+    <Tag tone={STATUS_META[status].tone} dot>
+      {STATUS_META[status].label}
+    </Tag>
   );
 }
 
-// Action buttons component
 function ActionButtons({
   event,
   onEdit,
@@ -149,103 +140,26 @@ function ActionButtons({
   onDelete: (id: number) => void;
 }) {
   return (
-    <div className="actions student-actions" onClick={(event) => event.stopPropagation()}>
-      <Button
-        size="sm"
-        variant="outline"
-        className="iconBtn editActionButton"
-        title="Edit Event"
-        aria-label="Edit event"
-        onClick={(clickEvent) => {
-          clickEvent.stopPropagation();
-          onEdit(event.id);
-        }}
-      >
-        <FiEdit2 size={18} />
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        className="iconBtn deleteActionButton"
-        title="Cancel Event"
-        aria-label="Cancel event"
-        onClick={(clickEvent) => {
-          clickEvent.stopPropagation();
-          onDelete(event.id);
-        }}
-      >
-        <FiTrash2 size={18} />
-      </Button>
+    <div className="ui-rowActions" onClick={(clickEvent) => clickEvent.stopPropagation()}>
+      <IconButton label={`Edit ${event.title}`} onClick={() => onEdit(event.id)}>
+        <FiEdit2 />
+      </IconButton>
+      {event.status !== 'cancelled' ? (
+        <IconButton label={`Cancel ${event.title}`} tone="danger" onClick={() => onDelete(event.id)}>
+          <FiSlash />
+        </IconButton>
+      ) : null}
     </div>
   );
 }
 
-function MultiSelectFilter({
-  filterKey,
-  label,
-  value,
-  options,
-  openFilter,
-  setOpenFilter,
-  onChange,
-}: {
-  filterKey: string;
-  label: string;
-  value: string;
-  options: FilterOption[];
-  openFilter: string | null;
-  setOpenFilter: (value: string | null) => void;
-  onChange: (value: string) => void;
-}) {
-  const selected = csvValues(value);
-  const selectedLabels = options
-    .filter((option) => selected.includes(option.value))
-    .map((option) => option.label);
-  const summary =
-    selectedLabels.length === 0
-      ? label
-      : selectedLabels.length === 1
-        ? selectedLabels[0]
-        : `${selectedLabels.length} selected`;
-  const isOpen = openFilter === filterKey;
-
+function DateTile({ value }: { value: string }) {
+  const date = parseEventDate(value);
   return (
-    <details className={`multiSelectFilter${selected.length ? ' hasValue' : ''}`} open={isOpen}>
-      <summary
-        className="multiSelectTrigger"
-        onClick={(event) => {
-          event.preventDefault();
-          setOpenFilter(isOpen ? null : filterKey);
-        }}
-      >
-        <span>{summary}</span>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </summary>
-      <div className="multiSelectMenu">
-        <div className="multiSelectMenuHead">
-          <span>{label}</span>
-          {selected.length ? <button type="button" onClick={() => onChange('')}>Clear</button> : null}
-        </div>
-        <div className="multiSelectOptions">
-          {options.length ? (
-            options.map((option) => (
-              <label className="multiSelectOption" key={option.value}>
-                <input
-                  type="checkbox"
-                  checked={selected.includes(option.value)}
-                  onChange={() => onChange(toggleCsvValue(value, option.value))}
-                />
-                <span>{option.label}</span>
-              </label>
-            ))
-          ) : (
-            <div className="multiSelectEmpty">No options available</div>
-          )}
-        </div>
-      </div>
-    </details>
+    <span className="ui-dateTile" aria-hidden="true">
+      <small>{date?.toLocaleString('en-US', { month: 'short' }) ?? '—'}</small>
+      <strong>{date ? String(date.getDate()).padStart(2, '0') : '—'}</strong>
+    </span>
   );
 }
 
@@ -267,14 +181,12 @@ export default function ViewEvents() {
   const [error, setError] = useState<string | null>(null);
   const [reminders, setReminders] = useState<ReminderDto[]>([]);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
-  const [cardStartIndex, setCardStartIndex] = useState(0);
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
-  const [reminderPanelFilter, setReminderPanelFilter] = useState<ReminderPanelFilter>('all');
-  const reminderPanelFilterRef = useRef<HTMLDetailsElement | null>(null);
+  const [statusView, setStatusView] = useState<ReminderPanelFilter>('all');
   const [selectedReminder, setSelectedReminder] = useState<ReminderDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
 
@@ -289,8 +201,14 @@ export default function ViewEvents() {
 
   useEffect(() => {
     let mounted = true;
-    getStates().then(data => { if (mounted) setStates(data); }).catch(() => { });
-    return () => { mounted = false; };
+    getStates()
+      .then((data) => {
+        if (mounted) setStates(data);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -301,13 +219,7 @@ export default function ViewEvents() {
     const ids = csvValues(pending.stateId).map(Number).filter(Boolean);
     Promise.all(ids.map((id) => getDistricts(id)))
       .then((results) =>
-        setDistricts(
-          Array.from(
-            new Map(
-              results.flat().map((d) => [d.distId ?? d.dist_id, d]),
-            ).values(),
-          ),
-        ),
+        setDistricts(Array.from(new Map(results.flat().map((d) => [d.distId ?? d.dist_id, d])).values())),
       )
       .catch(() => setDistricts([]));
   }, [pending.stateId]);
@@ -320,13 +232,7 @@ export default function ViewEvents() {
     const ids = csvValues(pending.districtId).map(Number).filter(Boolean);
     Promise.all(ids.map((id) => getMandals(id)))
       .then((results) =>
-        setMandals(
-          Array.from(
-            new Map(
-              results.flat().map((m) => [m.mndlId ?? m.mndl_id, m]),
-            ).values(),
-          ),
-        ),
+        setMandals(Array.from(new Map(results.flat().map((m) => [m.mndlId ?? m.mndl_id, m])).values())),
       )
       .catch(() => setMandals([]));
   }, [pending.districtId]);
@@ -338,15 +244,7 @@ export default function ViewEvents() {
     }
     const ids = csvValues(pending.mandalId).map(Number).filter(Boolean);
     Promise.all(ids.map((id) => getVillages(id)))
-      .then((results) =>
-        setVillages(
-          Array.from(
-            new Map(
-              results.flat().map((v) => [v.vilId ?? v.vil_id, v]),
-            ).values(),
-          ),
-        ),
-      )
+      .then((results) => setVillages(Array.from(new Map(results.flat().map((v) => [v.vilId ?? v.vil_id, v])).values())))
       .catch(() => setVillages([]));
   }, [pending.mandalId]);
 
@@ -364,18 +262,14 @@ export default function ViewEvents() {
     Promise.all(ids.map((id) => getSchools(id)))
       .then((results) => {
         if (cancelled) return;
-        setSchools(
-          Array.from(
-            new Map(
-              results.flat().map((s) => [s.schId ?? s.sch_id, s]),
-            ).values(),
-          ),
-        );
+        setSchools(Array.from(new Map(results.flat().map((s) => [s.schId ?? s.sch_id, s])).values()));
       })
       .catch(() => {
         if (!cancelled) setSchools([]);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [pending.villageId]);
 
   const load = async (apiFilters?: import('../../api/remindersApi').ReminderFilterParams, statusFilter?: string) => {
@@ -383,7 +277,7 @@ export default function ViewEvents() {
     setError(null);
     try {
       const data = await getReminders(apiFilters);
-      setReminders(data.filter(reminder => reminderMatchesStatusFilter(reminder, statusFilter)));
+      setReminders(data.filter((reminder) => reminderMatchesStatusFilter(reminder, statusFilter)));
     } catch {
       setError('Unable to load events from the database.');
     } finally {
@@ -393,30 +287,6 @@ export default function ViewEvents() {
 
   useEffect(() => {
     load();
-  }, []);
-
-  useEffect(() => {
-    if (!openFilter) return;
-
-    const closeOpenFilter = (event: MouseEvent) => {
-      if ((event.target as HTMLElement).closest('.multiSelectFilter')) return;
-      setOpenFilter(null);
-    };
-
-    document.addEventListener('mousedown', closeOpenFilter);
-    return () => document.removeEventListener('mousedown', closeOpenFilter);
-  }, [openFilter]);
-
-  useEffect(() => {
-    const closeReminderPanelFilter = (event: MouseEvent) => {
-      const filterElement = reminderPanelFilterRef.current;
-      if (!filterElement?.open) return;
-      if (filterElement.contains(event.target as Node)) return;
-      filterElement.removeAttribute('open');
-    };
-
-    document.addEventListener('mousedown', closeReminderPanelFilter);
-    return () => document.removeEventListener('mousedown', closeReminderPanelFilter);
   }, []);
 
   useEffect(() => {
@@ -458,12 +328,12 @@ export default function ViewEvents() {
   }, [reminders]);
 
   const handleEdit = (id: number) => {
-    const eventSnapshot = reminders.find(reminder => reminder.remId === id) ?? null;
+    const eventSnapshot = reminders.find((reminder) => reminder.remId === id) ?? null;
     navigate(`/reminders/create?remId=${id}`, { state: { eventSnapshot } });
   };
 
   const handleView = (id: number) => {
-    setSelectedReminder(reminders.find(reminder => reminder.remId === id) ?? null);
+    setSelectedReminder(reminders.find((reminder) => reminder.remId === id) ?? null);
   };
 
   const handleDelete = async (id: number) => {
@@ -483,58 +353,52 @@ export default function ViewEvents() {
     }
   };
 
-  const events = useMemo(() => reminders.map(r => ({
-    id: r.remId,
-    title: r.title,
-    description: r.description ?? '',
-    date: r.eventDate,
-    venue: r.venue,
-    state: r.stIdCsv ?? '',
-    district: r.distIdsCsv ?? '',
-    mandal: r.mndlIdsCsv ?? '',
-    village: r.vilIdsCsv ?? '',
-    school: r.schIdsCsv ?? '',
-    status: r.status === false ? 'cancelled' : inferStatus(r.eventDate),
-    imageUrl: r.imageUrl ?? r.bannerImage ?? null,
-    bannerImage: r.bannerImage ?? r.imageUrl ?? null,
-  })), [reminders]);
+  const events = useMemo(
+    () =>
+      reminders.map((r) => ({
+        id: r.remId,
+        title: r.title,
+        description: r.description ?? '',
+        date: r.eventDate,
+        venue: r.venue,
+        state: r.stIdCsv ?? '',
+        district: r.distIdsCsv ?? '',
+        mandal: r.mndlIdsCsv ?? '',
+        village: r.vilIdsCsv ?? '',
+        school: r.schIdsCsv ?? '',
+        status: r.status === false ? 'cancelled' : inferStatus(r.eventDate),
+        imageUrl: r.imageUrl ?? r.bannerImage ?? null,
+        bannerImage: r.bannerImage ?? r.imageUrl ?? null,
+      })),
+    [reminders],
+  );
   const filteredEvents = useMemo(() => events, [events]);
-  const pager = usePagination(filteredEvents, 5);
-  const dateSortedCardEvents = useMemo(() => (
-    [...filteredEvents].sort((first, second) => {
-      const firstTime = new Date(first.date).getTime();
-      const secondTime = new Date(second.date).getTime();
-
-      if (Number.isNaN(firstTime) && Number.isNaN(secondTime)) return first.id - second.id;
-      if (Number.isNaN(firstTime)) return 1;
-      if (Number.isNaN(secondTime)) return -1;
-      return firstTime - secondTime || first.id - second.id;
-    })
-  ), [filteredEvents]);
-  const cardEvents = useMemo(() => {
-    if (!dateSortedCardEvents.length) return [];
-
-    const visibleCount = Math.min(EVENT_CARD_WINDOW_SIZE, dateSortedCardEvents.length);
-    return Array.from(
-      { length: visibleCount },
-      (_, index) => dateSortedCardEvents[(cardStartIndex + index) % dateSortedCardEvents.length],
+  const statusEvents = useMemo(
+    () => (statusView === 'all' ? filteredEvents : filteredEvents.filter((event) => event.status === statusView)),
+    [filteredEvents, statusView],
+  );
+  /** Newest first, so upcoming events sit at the top and history follows. */
+  const sortedEvents = useMemo(
+    () =>
+      [...statusEvents].sort(
+        (a, b) => (parseEventDate(b.date)?.getTime() ?? 0) - (parseEventDate(a.date)?.getTime() ?? 0) || b.id - a.id,
+      ),
+    [statusEvents],
+  );
+  const pager = usePagination(sortedEvents, 10);
+  /** Side list: what's coming up next, soonest first; falls back to most recent. */
+  const agenda = useMemo(() => {
+    const ascending = [...statusEvents].sort(
+      (a, b) => (parseEventDate(a.date)?.getTime() ?? 0) - (parseEventDate(b.date)?.getTime() ?? 0),
     );
-  }, [dateSortedCardEvents, cardStartIndex]);
-  const canRotateCards = dateSortedCardEvents.length > EVENT_CARD_WINDOW_SIZE;
-
-  useEffect(() => {
-    setCardStartIndex(0);
-  }, [dateSortedCardEvents]);
-
-  const rotateCards = (direction: -1 | 1) => {
-    if (!dateSortedCardEvents.length) return;
-    setCardStartIndex((current) => (
-      current + direction + dateSortedCardEvents.length
-    ) % dateSortedCardEvents.length);
-  };
+    if (statusView !== 'all')
+      return statusView === 'completed' || statusView === 'cancelled' ? ascending.reverse() : ascending;
+    const ahead = ascending.filter((event) => event.status === 'upcoming' || event.status === 'ongoing');
+    return ahead.length ? ahead : ascending.reverse();
+  }, [statusEvents, statusView]);
 
   const handleFilterChange = (key: keyof EventFilters, value: string) => {
-    setPending(f => {
+    setPending((f) => {
       const newFilters = { ...f, [key]: value };
       if (key === 'search') return newFilters;
       if (key === 'stateId') {
@@ -579,10 +443,10 @@ export default function ViewEvents() {
     load();
   };
 
-  const upcomingCount = filteredEvents.filter(event => event.status === 'upcoming').length;
-  const ongoingCount = filteredEvents.filter(event => event.status === 'ongoing').length;
-  const completedCount = filteredEvents.filter(event => event.status === 'completed').length;
-  const cancelledCount = filteredEvents.filter(event => event.status === 'cancelled').length;
+  const upcomingCount = filteredEvents.filter((event) => event.status === 'upcoming').length;
+  const ongoingCount = filteredEvents.filter((event) => event.status === 'ongoing').length;
+  const completedCount = filteredEvents.filter((event) => event.status === 'completed').length;
+  const cancelledCount = filteredEvents.filter((event) => event.status === 'cancelled').length;
   const stateOptions: FilterOption[] = states.map((state: any) => ({
     value: String(state.stId ?? state.st_id),
     label: state.stName ?? state.st_name,
@@ -613,14 +477,16 @@ export default function ViewEvents() {
   const calendarMonthIndex = calendarMonth.getMonth();
   const eventsByDate = filteredEvents.reduce<Record<string, EventData[]>>((acc, event) => {
     if (event.status === 'cancelled') return acc;
-    const eventDate = new Date(event.date);
-    if (
-      eventDate.getFullYear() !== calendarYear ||
-      eventDate.getMonth() !== calendarMonthIndex
-    ) {
+    const eventDate = parseEventDate(event.date);
+    if (!eventDate || eventDate.getFullYear() !== calendarYear || eventDate.getMonth() !== calendarMonthIndex) {
       return acc;
     }
-    acc[event.date] = [...(acc[event.date] ?? []), event];
+    const key = [
+      eventDate.getFullYear(),
+      String(eventDate.getMonth() + 1).padStart(2, '0'),
+      String(eventDate.getDate()).padStart(2, '0'),
+    ].join('-');
+    acc[key] = [...(acc[key] ?? []), event];
     return acc;
   }, {});
   const firstCalendarDate = new Date(calendarYear, calendarMonthIndex, 1);
@@ -653,455 +519,451 @@ export default function ViewEvents() {
   const goCalendarMonth = (offset: number) => {
     setCalendarMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
   };
-  const visibleReminders = filteredEvents
-    .filter(event => reminderPanelFilter === 'all' || event.status === reminderPanelFilter);
-  const reminderPanelCountLabel = reminderPanelFilter === 'all'
-    ? 'Total'
-    : REMINDER_PANEL_FILTERS.find((filter) => filter.value === reminderPanelFilter)?.label ?? 'Reminders';
-  const eventRows = pager.current.map(event => [
-    <span className="reminderTablePlainDate">
-      {new Date(event.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-    </span>,
-    <div className="eventTableTitle">
-      <strong>{event.title}</strong>
-    </div>,
-    <StatusBadge status={event.status} />,
-    <span className="reminderTableVenue" title={event.venue || '-'}>
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M12 21s7-4.8 7-11a7 7 0 1 0-14 0c0 6.2 7 11 7 11Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="12" cy="10" r="2.4" stroke="currentColor" strokeWidth="1.7" />
-      </svg>
-      {limitText(event.venue, 28)}
-    </span>,
+  const eventRows = pager.current.map((event) => [
+    <CellMain
+      avatar={<DateTile value={event.date} />}
+      title={formatEventDate(event.date)}
+      sub={parseEventDate(event.date)?.toLocaleDateString('en-IN', { weekday: 'long' }) ?? null}
+    />,
+    <CellMain
+      title={<span title={event.title}>{event.title || 'Untitled event'}</span>}
+      sub={event.description ? <span title={event.description}>{event.description}</span> : null}
+    />,
+    <StatusTag status={event.status} />,
+    event.venue ? (
+      <span className="ui-cellSub" style={{ color: 'var(--ui-ink-2)', fontSize: 14 }} title={event.venue}>
+        <FiMapPin aria-hidden="true" /> {event.venue}
+      </span>
+    ) : (
+      <span className="ui-muted">Not set</span>
+    ),
     <ActionButtons event={event} onEdit={handleEdit} onDelete={handleDelete} />,
   ]);
-  const eventLocationOptions = useMemo(() => ({
-    states,
-    districts: displayDistricts.length ? displayDistricts : districts,
-    mandals: displayMandals.length ? displayMandals : mandals,
-    villages: displayVillages.length ? displayVillages : villages,
-    schools,
-  }), [states, displayDistricts, districts, displayMandals, mandals, displayVillages, villages, schools]);
+  const todayKey = (() => {
+    const t = new Date();
+    return [t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'), String(t.getDate()).padStart(2, '0')].join('-');
+  })();
+  const activeFilterCount = [
+    pending.stateId,
+    pending.districtId,
+    pending.mandalId,
+    pending.villageId,
+    pending.schId,
+    pending.status,
+  ].filter(Boolean).length;
+  const statusLabel = statusView === 'all' ? null : STATUS_META[statusView].label;
+  const toggleStatusView = (status: EventStatus) => setStatusView((current) => (current === status ? 'all' : status));
+  const eventLocationOptions = useMemo(
+    () => ({
+      states,
+      districts: displayDistricts.length ? displayDistricts : districts,
+      mandals: displayMandals.length ? displayMandals : mandals,
+      villages: displayVillages.length ? displayVillages : villages,
+      schools,
+    }),
+    [states, displayDistricts, districts, displayMandals, mandals, displayVillages, villages, schools],
+  );
 
   return (
-    <div className="page-enter">
+    <Page>
       <PageHeader
         title="Events"
-        subtitle="Calendar, reminders, and community event planning"
+        subtitle="Plan community events and keep track of what's coming up."
         actions={
-          <Link to="/reminders/create">
-            <Button className="btn btnGreen" size="sm">
-              <FiPlus size={18} />
-              &nbsp;Create Event
-            </Button>
-          </Link>
+          <Button type="button" onClick={() => navigate('/reminders/create')}>
+            <FiPlus /> Create event
+          </Button>
         }
       />
 
-      <div className="student-stats-grid grid-cols-5" style={{ marginBottom: 24 }}>
-        <div className="reminderRecordCard total">
-          <div className="stat-card-content">
-            <div className="stat-card-label">Total Events</div>
-            <div className="stat-card-value">{filteredEvents.length}</div>
-            <div className="stat-card-note">Matching current filters</div>
-          </div>
-          <div className="stat-card-icon">
-            <FiCalendar size={28} />
-          </div>
-        </div>
-        <div className="reminderRecordCard total">
-          <div className="stat-card-content">
-            <div className="stat-card-label">Upcoming</div>
-            <div className="stat-card-value">{upcomingCount}</div>
-            <div className="stat-card-note">Scheduled ahead</div>
-          </div>
-          <div className="stat-card-icon">
-            <MdEventAvailable size={28} />
-          </div>
-        </div>
-        <div className="reminderRecordCard total">
-          <div className="stat-card-content">
-            <div className="stat-card-label">Ongoing</div>
-            <div className="stat-card-value">{ongoingCount}</div>
-            <div className="stat-card-note">Active programs</div>
-          </div>
-          <div className="stat-card-icon">
-            <BsPlayCircle size={28} />
-          </div>
-        </div>
-        <div className="reminderRecordCard total">
-          <div className="stat-card-content">
-            <div className="stat-card-label">Completed</div>
-            <div className="stat-card-value">{completedCount}</div>
-            <div className="stat-card-note">Finished events</div>
-          </div>
-          <div className="stat-card-icon">
-            <HiOutlineCheckCircle size={28} />
-          </div>
-        </div>
-        <div className="reminderRecordCard total">
-          <div className="stat-card-content">
-            <div className="stat-card-label">Cancelled</div>
-            <div className="stat-card-value">{cancelledCount}</div>
-            <div className="stat-card-note">Cancelled events</div>
-          </div>
-          <div className="stat-card-icon">
-            <MdEventBusy size={28} />
-          </div>
-        </div>
-      </div>
+      <StatGrid label="Event summary">
+        <StatCard
+          icon={<FiCalendar />}
+          label="All events"
+          value={filteredEvents.length}
+          note="Matching current filters"
+          loading={loading}
+          onClick={() => setStatusView('all')}
 
-      {/* Filters Section */}
-      <div className="student-filters-section">
-        <p className="filters-name-tag">Filters</p>
-        <div className="container-fluid">
-          <div className="row g-2">
-            <div className="col-2">
-              <MultiSelectFilter
-                filterKey="state"
-                label="All States"
-                value={pending.stateId}
-                options={stateOptions}
-                openFilter={openFilter}
-                setOpenFilter={setOpenFilter}
-                onChange={(value) => handleFilterChange('stateId', value)}
-              />
-            </div>
-            <div className="col-2">
-              <MultiSelectFilter
-                filterKey="district"
-                label="All Districts"
-                value={pending.districtId ?? ''}
-                options={districtOptions}
-                openFilter={openFilter}
-                setOpenFilter={setOpenFilter}
-                onChange={(value) => handleFilterChange('districtId', value)}
-              />
-            </div>
-            <div className="col-2">
-              <MultiSelectFilter
-                filterKey="mandal"
-                label="All Mandals"
-                value={pending.mandalId ?? ''}
-                options={mandalOptions}
-                openFilter={openFilter}
-                setOpenFilter={setOpenFilter}
-                onChange={(value) => handleFilterChange('mandalId', value)}
-              />
-            </div>
-            <div className="col-2">
-              <MultiSelectFilter
-                filterKey="village"
-                label="All Villages"
-                value={pending.villageId ?? ''}
-                options={villageOptions}
-                openFilter={openFilter}
-                setOpenFilter={setOpenFilter}
-                onChange={(value) => handleFilterChange('villageId', value)}
-              />
-            </div>
-            <div className="col-4">
-              <div className="filter-search-wrapper">
-                <LuSearch className="search-icon" size={18} />
-                <input
-                  className="filter-search-input"
-                  placeholder="Search events..."
-                  value={pending.search}
-                  onChange={e => handleFilterChange('search', e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') applyFilters(); }}
-                />
-              </div>
-            </div>
-          </div>
-          <div className="row g-2 mt-1">
-            <div className="col-2">
-              <MultiSelectFilter
-                filterKey="school"
-                label="All Schools"
-                value={pending.schId ?? ''}
-                options={schoolOptions}
-                openFilter={openFilter}
-                setOpenFilter={setOpenFilter}
-                onChange={(value) => handleFilterChange('schId', value)}
-              />
-            </div>
-            <div className="col-2">
-              <MultiSelectFilter
-                filterKey="status"
-                label="All Status"
-                value={pending.status ?? ''}
-                options={statusOptions}
-                openFilter={openFilter}
-                setOpenFilter={setOpenFilter}
-                onChange={(value) => handleFilterChange('status', value)}
-              />
-            </div>
-            <div className="col-2" />
-            <div className="col-2" />
-            <div className="col-4 d-flex justify-content-end gap-2">
-              <button type="button" className="clearbtn" onClick={handleClearFilters}>
-                <HiOutlineXMark className="filterBtnIcon" />
-                Clear
-              </button>
-              <button type="button" className="gobtn" onClick={applyFilters}>
-                <FiArrowRight className="filterBtnIcon" />
-                Go
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+          actionLabel="Show all events"
+        />
+        <StatCard
+          icon={<FiClock />}
+          label="Upcoming"
+          value={upcomingCount}
+          note="Scheduled ahead"
+          loading={loading}
+          onClick={() => toggleStatusView('upcoming')}
+          actionLabel="Show upcoming events"
+        />
+        <StatCard
+          icon={<FiCalendar />}
+          label="Today"
+          value={ongoingCount}
+          note="Happening today"
+          loading={loading}
+          onClick={() => toggleStatusView('ongoing')}
+          actionLabel="Show today's events"
+        />
+        <StatCard
+          icon={<FiCheckCircle />}
+          label="Completed"
+          value={completedCount}
+          note="Already held"
+          loading={loading}
+          onClick={() => toggleStatusView('completed')}
+          actionLabel="Show completed events"
+        />
+        <StatCard
+          icon={<FiXCircle />}
+          label="Cancelled"
+          value={cancelledCount}
+          note="Called off"
+          loading={loading}
+          onClick={() => toggleStatusView('cancelled')}
+          actionLabel="Show cancelled events"
+        />
+      </StatGrid>
 
-      <div className="eventsWorkspace">
-        <section className="panel eventCalendarPanel">
-          <div className="calendarHeader">
-            <button type="button" className="calendarNavButton" aria-label="Previous month" onClick={() => goCalendarMonth(-1)}>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <h3 className="calendarTitle">{calendarTitle}</h3>
-            <button type="button" className="calendarNavButton" aria-label="Next month" onClick={() => goCalendarMonth(1)}>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <div className="calendarStatusLegend" aria-label="Event status legend">
-              {CALENDAR_STATUS_LEGEND.map((item) => (
-                <span key={item.status} className={`calendarLegendItem is-${item.status}`}>
-                  <span aria-hidden="true" />
-                  {item.label}
+      <FilterPanel
+        activeCount={activeFilterCount}
+        onApply={applyFilters}
+        onClear={handleClearFilters}
+        search={
+          <SearchInput
+            value={pending.search}
+            onChange={(value) => handleFilterChange('search', value)}
+            onSubmit={applyFilters}
+            placeholder="Search events by name or venue"
+          />
+        }
+      >
+        <MultiSelectFilter
+          filterKey="status"
+          label="Status"
+          value={pending.status ?? ''}
+          options={statusOptions}
+          openFilter={openFilter}
+          setOpenFilter={setOpenFilter}
+          onChange={(value) => handleFilterChange('status', value)}
+        />
+        <MultiSelectFilter
+          filterKey="state"
+          label="State"
+          value={pending.stateId}
+          options={stateOptions}
+          openFilter={openFilter}
+          setOpenFilter={setOpenFilter}
+          onChange={(value) => handleFilterChange('stateId', value)}
+        />
+        {pending.stateId ? (
+          <MultiSelectFilter
+            filterKey="district"
+            label="District"
+            value={pending.districtId ?? ''}
+            options={districtOptions}
+            openFilter={openFilter}
+            setOpenFilter={setOpenFilter}
+            onChange={(value) => handleFilterChange('districtId', value)}
+          />
+        ) : null}
+        {pending.districtId ? (
+          <MultiSelectFilter
+            filterKey="mandal"
+            label="Mandal"
+            value={pending.mandalId ?? ''}
+            options={mandalOptions}
+            openFilter={openFilter}
+            setOpenFilter={setOpenFilter}
+            onChange={(value) => handleFilterChange('mandalId', value)}
+          />
+        ) : null}
+        {pending.mandalId ? (
+          <MultiSelectFilter
+            filterKey="village"
+            label="Village"
+            value={pending.villageId ?? ''}
+            options={villageOptions}
+            openFilter={openFilter}
+            setOpenFilter={setOpenFilter}
+            onChange={(value) => handleFilterChange('villageId', value)}
+          />
+        ) : null}
+        {pending.villageId ? (
+          <MultiSelectFilter
+            filterKey="school"
+            label="School"
+            value={pending.schId ?? ''}
+            options={schoolOptions}
+            openFilter={openFilter}
+            setOpenFilter={setOpenFilter}
+            onChange={(value) => handleFilterChange('schId', value)}
+          />
+        ) : null}
+      </FilterPanel>
+
+      <div className="ui-split">
+        <section className="ui-card">
+          <header className="ui-calendarHead">
+            <div className="ui-calendarNav">
+              <button
+                type="button"
+                className="ui-iconBtn"
+                aria-label="Previous month"
+                onClick={() => goCalendarMonth(-1)}
+              >
+                <FiChevronLeft />
+              </button>
+              <h2>{calendarTitle}</h2>
+              <button type="button" className="ui-iconBtn" aria-label="Next month" onClick={() => goCalendarMonth(1)}>
+                <FiChevronRight />
+              </button>
+              <Button
+                size="sm"
+                variant="secondary"
+                type="button"
+                onClick={() => {
+                  const t = new Date();
+                  setCalendarMonth(new Date(t.getFullYear(), t.getMonth(), 1));
+                }}
+              >
+                Today
+              </Button>
+            </div>
+            <div className="ui-calendarLegend" aria-label="Status legend">
+              {(['upcoming', 'ongoing', 'completed'] as EventStatus[]).map((status) => (
+                <span key={status} className={`is-${status}`}>
+                  <i aria-hidden="true" />
+                  {STATUS_META[status].label}
                 </span>
               ))}
             </div>
-          </div>
-          <div className="eventCalendarWeekdays">
-            {WEEKDAYS.map(day => <span key={day}>{day}</span>)}
-          </div>
-          <div className={`eventCalendarGrid calendarWeeks-${calendarWeekCount}`}>
-            {calendarDays.map(({ dateKey, day }) => (
-              <div
-                key={dateKey}
-                className={`eventCalendarDay ${day === null ? 'isBlank' : ''} ${eventsByDate[dateKey]?.length ? 'hasEvent' : ''}`}
-                aria-hidden={day === null}
-              >
-                {day !== null ? (
-                  <>
-                    <span>{day}</span>
-                    {eventsByDate[dateKey]?.slice(0, 2).map((event) => (
-                      <small key={event.id} className={`calendarEventStatus-${event.status}`}>{event.title}</small>
-                    ))}
-                  </>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <div className="panel reminderPanel">
-          <div className="table-header">
-            <h3 className="panelTitle">Reminders</h3>
-            <span className={`event-count status-${reminderPanelFilter}`}>{visibleReminders.length} {reminderPanelCountLabel}</span>
-          </div>
-          <details className="reminderPanelFilter" ref={reminderPanelFilterRef}>
-            <summary>
-              <span className={`reminderPanelFilterDot status-${reminderPanelFilter}`} aria-hidden="true" />
-              <span>{REMINDER_PANEL_FILTERS.find((filter) => filter.value === reminderPanelFilter)?.label}</span>
-            </summary>
-            <div className="reminderPanelFilterMenu" role="menu" aria-label="Filter reminders by status">
-              {REMINDER_PANEL_FILTERS.map((filter) => {
-                const isSelected = reminderPanelFilter === filter.value;
-                const filterColor = REMINDER_PANEL_FILTER_COLORS[filter.value];
-
+          </header>
+          <div className="ui-calendar">
+            <div className="ui-calendarWeekdays" aria-hidden="true">
+              {WEEKDAYS.map((day) => (
+                <span key={day}>{day}</span>
+              ))}
+            </div>
+            <div className="ui-calendarGrid">
+              {calendarDays.map(({ dateKey, day }) => {
+                const dayEvents = eventsByDate[dateKey] ?? [];
                 return (
-                  <button
-                    key={filter.value}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={isSelected}
-                    className={`reminderPanelFilterOption status-${filter.value} ${isSelected ? 'active' : ''}`}
-                    onClick={(event) => {
-                      setReminderPanelFilter(filter.value);
-                      event.currentTarget.closest('details')?.removeAttribute('open');
-                    }}
+                  <div
+                    key={dateKey}
+                    className={`ui-calendarDay${day === null ? ' isBlank' : ''}${dateKey === todayKey ? ' isToday' : ''}${dayEvents.length ? ' hasEvents' : ''}`}
+                    aria-hidden={day === null}
                   >
-                    <span
-                      className={`reminderPanelFilterDot status-${filter.value}`}
-                      style={{
-                        background: isSelected ? filterColor : 'transparent',
-                        border: `1.5px solid ${filterColor}`,
-                        boxSizing: 'border-box',
-                      }}
-                      aria-hidden="true"
-                    />
-                    <span>{filter.label}</span>
-                  </button>
+                    {day !== null ? (
+                      <>
+                        <span className="ui-calendarNum">{day}</span>
+                        {dayEvents.slice(0, 2).map((event) => (
+                          <button
+                            key={event.id}
+                            type="button"
+                            className={`ui-calendarEvent is-${event.status}`}
+                            onClick={() => handleView(event.id)}
+                            title={event.title}
+                          >
+                            {event.title}
+                          </button>
+                        ))}
+                        {dayEvents.length > 2 ? (
+                          <span className="ui-calendarMore">+{dayEvents.length - 2} more</span>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>
-          </details>
-          <div className="reminderList">
-            {visibleReminders.length ? visibleReminders.map((event) => (
-              <div key={event.id} className={`reminderItem reminderStatus-${event.status}`}>
-                <span className="reminderDot" aria-hidden />
-                <div className="reminderItemBody">
-                  <strong>{event.title}</strong>
-                  <span>
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                      <path d="M7 3v4M17 3v4M4 9h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    {new Date(event.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                  </span>
-                  <span>
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                      <path d="M12 21s7-4.8 7-11a7 7 0 1 0-14 0c0 6.2 7 11 7 11Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                      <circle cx="12" cy="10" r="2.4" stroke="currentColor" strokeWidth="1.7" />
-                    </svg>
-                    {limitText(event.venue, 24)}
-                  </span>
-                </div>
-                <StatusBadge status={event.status} />
-              </div>
-            )) : <div className="empty-state"><p>No reminders found.</p></div>}
           </div>
-        </div>
-      </div>
+        </section>
 
-      <div className={`panel studentRecordsPanel eventRecordsPanel ${viewMode === 'table' ? 'student-table-section' : ''}`}>
-        <div className="sponsorRecordsHeader">
-          <h3 className="panelTitle">Event Records <span style={{ fontSize: '13px', color: 'var(--color-text3)', fontWeight: 500, marginLeft: '10px' }}>{filteredEvents.length} results</span></h3>
-          <div className="viewToggle" aria-label="Event view mode">
-            <button type="button" className={viewMode === 'table' ? 'active' : ''} onClick={() => setViewMode('table')}>Table</button>
-            <button type="button" className={viewMode === 'cards' ? 'active' : ''} onClick={() => setViewMode('cards')}>Cards</button>
-          </div>
-        </div>
-
-        <div className="eventRecordsContent">
-        {error ? <div className="toast error" style={{ position: 'static', marginBottom: 12 }}>{error}</div> : null}
-
-        {viewMode === 'cards' ? (
-          <div className="eventCardsOuter">
+        <section className="ui-card">
+          <header className="ui-cardHead">
+            <div className="ui-cardTitle">
+              <h2>{statusLabel ? `${statusLabel} events` : 'Coming up'}</h2>
+              <p>{loading ? 'Loading…' : `${agenda.length} event${agenda.length === 1 ? '' : 's'}`}</p>
+            </div>
+            {statusView !== 'all' ? (
+              <button type="button" className="ui-textBtn" onClick={() => setStatusView('all')}>
+                Show all
+              </button>
+            ) : null}
+          </header>
+          <div className="ui-cardBody ui-agenda">
             {loading ? (
-              <div className="eventCardCarousel">
-                <button className="pageNav eventCardNav" type="button" disabled aria-label="Previous card">
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                    <path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-                <div className="sponsorCardGrid">
-                  {[0, 1, 2, 3, 4].map(i => <div key={i} className="sponsorCard"><div className="skeleton" style={{ height: 120 }} /></div>)}
-                </div>
-                <button className="pageNav eventCardNav" type="button" disabled aria-label="Next card">
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                    <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              </div>
-            ) : events.length === 0 ? (
-              <div className="empty">
-                <p>No records found.</p>
-              </div>
+              [0, 1, 2, 3].map((i) => <Skeleton key={i} height={52} />)
+            ) : agenda.length ? (
+              <ul className="ui-list">
+                {agenda.slice(0, 8).map((event) => (
+                  <li key={event.id}>
+                    <button type="button" className="ui-listRow" onClick={() => handleView(event.id)}>
+                      <DateTile value={event.date} />
+                      <CellMain
+                        title={event.title || 'Untitled event'}
+                        sub={
+                          event.venue ? (
+                            <>
+                              <FiMapPin aria-hidden="true" />
+                              {event.venue}
+                            </>
+                          ) : (
+                            'Venue not set'
+                          )
+                        }
+                      />
+                      <StatusTag status={event.status} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <div className="eventCardCarousel">
-                <button
-                  className="pageNav eventCardNav"
-                  type="button"
-                  onClick={() => rotateCards(-1)}
-                  disabled={!canRotateCards}
-                  aria-label="Previous card"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                    <path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-                <div className="sponsorCardGrid">
-                    {cardEvents.map(event => (
-                      <article key={event.id} className="sponsorCard reminderRecordCard" onClick={() => handleView(event.id)} role="button" tabIndex={0} onKeyDown={(keyEvent) => { if (keyEvent.key === 'Enter' || keyEvent.key === ' ') { keyEvent.preventDefault(); handleView(event.id); } }}>
-                        {resolveImageUrl(event.imageUrl ?? event.bannerImage) ? (
-                          <div className="reminderCardImageWrap" aria-hidden="true">
-                            <img src={resolveImageUrl(event.imageUrl ?? event.bannerImage) ?? ''} alt="" />
-                          </div>
-                        ) : null}
-                        <div className="sponsorCardTop">
-                          <div className="eventDateBadge">
-                            <strong>{new Date(event.date).getDate()}</strong>
-                          <span>{new Date(event.date).toLocaleString('en-US', { month: 'short' })}</span>
-                        </div>
-                        <div className="sponsorCardIdentity">
-                          <div className="sponsorNameCell reminderCardTitle" title={event.title}>{limitText(event.title, EVENT_CARD_TITLE_LIMIT)}</div>
-                        </div>
-                      </div>
-                      <div className="sponsorCardMetric">
-                        <span>Status</span>
-                        <strong><StatusBadge status={event.status} /></strong>
-                      </div>
-                      <div className="sponsorCountCard">
-                        <span>Venue</span>
-                        <strong title={event.venue || '-'}>
-                          <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                            <path d="M12 21s7-4.8 7-11a7 7 0 1 0-14 0c0 6.2 7 11 7 11Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                            <circle cx="12" cy="10" r="2.4" stroke="currentColor" strokeWidth="1.7" />
-                          </svg>
-                          {limitText(event.venue, EVENT_CARD_LOCATION_LIMIT)}
-                        </strong>
-                      </div>
-                      <ActionButtons event={event} onEdit={handleEdit} onDelete={handleDelete} />
-                    </article>
-                  ))}
-                </div>
-                <button
-                  className="pageNav eventCardNav"
-                  type="button"
-                  onClick={() => rotateCards(1)}
-                  disabled={!canRotateCards}
-                  aria-label="Next card"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-                    <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              </div>
+              <EmptyState
+                icon={<FiCalendar />}
+                text={statusLabel ? `No ${statusLabel.toLowerCase()} events.` : 'Nothing scheduled yet.'}
+                action={
+                  <Button size="sm" variant="secondary" type="button" onClick={() => navigate('/reminders/create')}>
+                    <FiPlus /> Create event
+                  </Button>
+                }
+              />
             )}
           </div>
-        ) : (
-          <div className="eventTableOuter">
-            <DataTable
-              loading={loading}
-              columns={[
-                { key: 'date', label: 'Date', width: '140px' },
-                { key: 'event', label: 'Event Name', width: '280px' },
-                { key: 'status', label: 'Status', width: '140px' },
-                { key: 'venue', label: 'Venue', width: '220px' },
-                { key: 'actions', label: '', width: '92px' },
+        </section>
+      </div>
+
+      <section className="ui-card">
+        <RecordsHeader
+          title={statusLabel ? `${statusLabel} events` : 'All events'}
+          count={sortedEvents.length}
+          actions={
+            <SegmentedControl
+              label="View as"
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: 'table', label: 'Table', icon: <FiList /> },
+                { value: 'cards', label: 'Cards', icon: <FiGrid /> },
               ]}
-              rows={eventRows}
-              rowClassName="studentTableRow"
-              onRowClick={(index) => {
-                const event = pager.current[index];
-                if (event) handleView(event.id);
-              }}
-              footer={
+            />
+          }
+        />
+
+        {error ? (
+          <div style={{ padding: '0 20px 12px' }}>
+            <Alert
+              action={
+                <Button size="sm" variant="secondary" type="button" onClick={() => load()}>
+                  Retry
+                </Button>
+              }
+            >
+              {error}
+            </Alert>
+          </div>
+        ) : null}
+
+        {viewMode === 'cards' ? (
+          loading ? (
+            <div className="ui-cardGrid">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} height={160} />
+              ))}
+            </div>
+          ) : sortedEvents.length === 0 ? (
+            <EmptyState icon={<FiCalendar />} text="No events match these filters." />
+          ) : (
+            <>
+              <div className="ui-cardGrid">
+                {pager.current.map((event) => {
+                  const image = resolveImageUrl(event.imageUrl ?? event.bannerImage);
+                  return (
+                    <article
+                      key={event.id}
+                      className="ui-recordCard"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleView(event.id)}
+                      onKeyDown={(keyEvent) => {
+                        if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
+                          keyEvent.preventDefault();
+                          handleView(event.id);
+                        }
+                      }}
+                    >
+                      {image ? <img className="ui-recordCardImage" src={image} alt="" /> : null}
+                      <CellMain
+                        avatar={<DateTile value={event.date} />}
+                        title={event.title || 'Untitled event'}
+                        sub={formatEventDate(event.date)}
+                      />
+                      <div className="ui-recordCardFoot">
+                        <span className="ui-cellSub">
+                          <FiMapPin aria-hidden="true" />
+                          {event.venue || 'Venue not set'}
+                        </span>
+                        <StatusTag status={event.status} />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="ui-tableFooter">
                 <Pagination
-                  total={events.length}
+                  total={sortedEvents.length}
                   page={pager.page}
                   pageSize={pager.pageSize}
                   onChange={pager.setPage}
                   onPageSizeChange={pager.setPageSize}
                 />
-              }
-            />
-          </div>
+              </div>
+            </>
+          )
+        ) : (
+          <DataTable
+            loading={loading}
+            emptyText={statusLabel ? `No ${statusLabel.toLowerCase()} events.` : 'No events match these filters.'}
+            emptyAction={
+              <Button size="sm" variant="secondary" type="button" onClick={() => navigate('/reminders/create')}>
+                <FiPlus /> Create event
+              </Button>
+            }
+            columns={[
+              { key: 'date', label: 'Date', width: '200px' },
+              { key: 'event', label: 'Event', width: '320px' },
+              { key: 'status', label: 'Status', width: '130px' },
+              { key: 'venue', label: 'Venue', width: '220px' },
+              { key: 'actions', label: <span className="ui-srOnly">Actions</span>, width: '88px', align: 'right' },
+            ]}
+            rows={eventRows}
+            onRowClick={(index) => {
+              const event = pager.current[index];
+              if (event) handleView(event.id);
+            }}
+            footer={
+              sortedEvents.length > 0 ? (
+                <Pagination
+                  total={sortedEvents.length}
+                  page={pager.page}
+                  pageSize={pager.pageSize}
+                  onChange={pager.setPage}
+                  onPageSizeChange={pager.setPageSize}
+                />
+              ) : null
+            }
+          />
         )}
-        </div>
-      </div>
+      </section>
 
       <ConfirmModal
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
-        title="Cancel Event"
-        message="Are you sure you want to cancel this event?"
-        confirmLabel="Confirm"
+        title="Cancel this event?"
+        message="The event will be marked as cancelled and removed from the calendar."
+        confirmLabel="Cancel event"
         danger
       />
       <EventDetailModal
@@ -1110,6 +972,6 @@ export default function ViewEvents() {
         onClose={() => setSelectedReminder(null)}
         locationOptions={eventLocationOptions}
       />
-    </div>
+    </Page>
   );
 }

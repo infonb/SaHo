@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { FiCheck, FiChevronDown } from 'react-icons/fi';
 
 export interface SponsorSelectOption {
   value: string;
@@ -26,7 +27,7 @@ export default function SponsorSelectFilter({
 }: SponsorSelectFilterProps) {
   const isOpen = openFilter === filterKey;
   const filterRef = useRef<HTMLDetailsElement>(null);
-  const summary = options.find(option => option.value === value)?.label ?? label;
+  const summary = options.find((option) => option.value === value)?.label ?? label;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -42,25 +43,25 @@ export default function SponsorSelectFilter({
   }, [isOpen, setOpenFilter]);
 
   return (
-    <details ref={filterRef} className={`multiSelectFilter${value ? ' hasValue' : ''}`} open={isOpen}>
+    <details ref={filterRef} className={`ui-select ui-multi${value ? ' hasValue' : ''}`} open={isOpen}>
       <summary
-        className="multiSelectTrigger"
+        className="ui-input ui-selectTrigger"
         onClick={(event) => {
           event.preventDefault();
           setOpenFilter(isOpen ? null : filterKey);
         }}
       >
-        <span>{summary}</span>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <span className={value ? '' : 'ui-placeholder'}>{summary}</span>
+        <FiChevronDown aria-hidden="true" />
       </summary>
-      <div className="multiSelectMenu">
-        <div className="multiSelectOptions">
-          {options.map(option => (
+      <div className="ui-selectMenu" role="listbox">
+        <div>
+          {options.map((option) => (
             <button
               type="button"
-              className={`multiSelectOption${value === option.value ? ' isSelected' : ''}`}
+              className={`ui-selectOption${value === option.value ? ' isSelected' : ''}`}
+              role="option"
+              aria-selected={value === option.value}
               key={option.value}
               onClick={() => {
                 onChange(option.value);
@@ -68,6 +69,7 @@ export default function SponsorSelectFilter({
               }}
             >
               <span>{option.label}</span>
+              {value === option.value ? <FiCheck aria-hidden="true" /> : null}
             </button>
           ))}
         </div>

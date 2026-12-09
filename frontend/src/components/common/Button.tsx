@@ -1,7 +1,42 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-interface Props extends ButtonHTMLAttributes<HTMLButtonElement> { variant?: 'primary' | 'outline' | 'ghost' | 'danger' | 'success'; size?: 'sm' | 'md'; loading?: boolean; children: ReactNode; }
-export default function Button({ variant = 'primary', size = 'md', loading, disabled, children, className = '', ...props }: Props) {
-  const sharedClass = variant === 'primary' ? 'maxBtn maxBtnPrimary' : 'btn';
-  return <button className={`${sharedClass} ${variant} ${size} ${className}`.trim()} disabled={disabled || loading} {...props}>{loading && <span className="spinner" />}{children}</button>;
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success';
+
+interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant;
+  size?: 'sm' | 'md' | 'lg';
+  loading?: boolean;
+  children: ReactNode;
+}
+
+/** `outline` and `success` are kept as aliases so older call sites keep working. */
+const VARIANT_CLASS: Record<Variant, string> = {
+  primary: 'primary',
+  success: 'primary',
+  secondary: 'secondary',
+  outline: 'secondary',
+  ghost: 'ghost',
+  danger: 'danger',
+};
+
+export default function Button({
+  variant = 'primary',
+  size = 'md',
+  loading,
+  disabled,
+  children,
+  className = '',
+  ...props
+}: Props) {
+  return (
+    <button
+      className={`ui-btn ui-btn--${VARIANT_CLASS[variant]} ui-btn--${size} ${className}`.trim()}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...props}
+    >
+      {loading ? <span className="ui-spinner" aria-hidden="true" /> : null}
+      {children}
+    </button>
+  );
 }

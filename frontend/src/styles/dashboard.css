@@ -1,732 +1,476 @@
-.dashboardScreen {
-  display: grid;
-  gap: 16px;
+/* Dashboard-only pieces. Everything else comes from theme.css (ui-*). */
+
+.db-statText {
+  font-size: 22px;
 }
 
-.dashboardHero {
-  display: flex;
-  align-items: flex-end;
-}
-
-.dashboardGreeting h1 {
-  margin: 0;
-  font-size: 23px;
-  color: #0f172a;
-}
-
-.dashboardGreeting p {
-  margin: 6px 0 0;
-  color: #64748b;
-  font-size: 14px;
-}
-
-.dashboardTopRow,
-.dashboardMiddleRow,
-.dashboardBottomRow {
-  display: grid;
-  gap: 16px;
-}
-
-.dashboardTopRow {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
-}
-
-.dashboardMiddleRow {
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  align-items: start;
-}
-
-.dashboardBottomRow {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-}
-
-.dashboardRecentRow {
-  align-items: stretch;
-}
-
-.dashboardCard {
-  background: #fff;
-  border: 1px solid #e9edf2;
-  border-radius: 16px;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.04);
-}
-
-.statCard,
-.addStudentCard,
-.chartCard,
-.eventsCard,
-.dashboardDonutCard,
-.dashboardRecentCard {
-  padding: 13px;
-}
-
-.statCard,
-.addStudentCard {
-  height: 100%;
-  min-height: 170px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-}
-
-.chartCard,
-.eventsCard {
-  height: 424px;
-  padding: 24px 24px 18px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 12px;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-}
-
-.dashboardDonutCard {
-  min-height: 272px;
-}
-
-.dashboardRecentCard {
-  min-height: 272px;
-  display: flex;
-  flex-direction: column;
-}
-
-.dashboardRecentCard .tableWrap {
-  flex: 1;
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  overflow: hidden;
-}
-
-.dashboardRecentCard .tableScroll {
-  height: 100%;
-}
-
-.dashboardRecentCard table {
-  min-width: 0;
-  table-layout: fixed;
-}
-
-.dashboardRecentCard th,
-.dashboardRecentCard td {
-  text-align: left;
-}
-
-.dashboardRecentCard th:first-child,
-.dashboardRecentCard td:first-child {
-  width: 72px;
-}
-
-.dashboardRecentCard .dashboardRecentCell {
+.db-ellipsis {
   display: block;
-  min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Boys / girls split */
+
+.db-split {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.db-splitBar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #eef1f5;
+}
+
+.db-splitBar span {
+  flex-basis: 0;
+}
+
+.db-splitBar .boys {
+  background: var(--ui-boys);
+}
+.db-splitBar .girls {
+  background: var(--ui-girls);
+}
+
+.db-splitLegend,
+.db-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.db-splitLegend span,
+.db-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.db-legend {
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--ui-ink-2);
+}
+
+.db-legendNote {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ui-ink-4);
+}
+
+.db-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+}
+
+.db-dot.boys {
+  background: var(--ui-boys);
+}
+.db-dot.girls {
+  background: var(--ui-girls);
+}
+
+.db-chip {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ui-muted-bg);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-ink-2);
   white-space: nowrap;
 }
 
-.statHeader,
-.addStudentTop {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #111827;
+.db-chip.soon {
+  background: var(--ui-amber-bg);
+  color: var(--ui-amber);
 }
 
-.statIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  color: #1f6b35;
-  background: #edf7ec;
-  flex: 0 0 auto;
+.db-idBadge {
+  flex: none;
+  font-size: 12px;
+  color: var(--ui-ink-4);
+  font-variant-numeric: tabular-nums;
 }
 
-.statIcon.purple {
-  color: #7c3aed;
-  background: #f1ecff;
-}
-
-.statIcon.green {
-  color: #1f6b35;
-  background: #e6f4e7;
-}
-
-.statIcon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.statValue {
-  display: block;
-  margin-top: 10px;
-  font-size: 36px;
-  line-height: 1;
-  color: #111827;
-  font-weight: 800;
-}
-
-.tone-green {
-  color: #1f6b35;
-}
-
-.tone-blue {
-  color: #3b62df;
-}
-
-.tone-pink {
-  color: #f04a7d;
-}
-
-.tone-black{
-  color:#0f172a;
-}
-.statSplit {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  color: #111827;
-  font-size: 13px;
-}
-
-.dividerLine {
-  width: 1px;
-  height: 20px;
-  background: #d9dee6;
-}
-
-.categoryRows {
-  flex: 1;
-  display: grid;
-  gap: 14px;
-  margin-top: 14px;
-}
-
-.categoryRows div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 14px;
-}
-
-.addStudentCard {
+.db-yearChart {
   position: relative;
-  overflow: hidden;
-  border: 1px solid #cfe7d1;
-  border-radius: 16px;
-  box-shadow: 0 10px 26px rgba(34, 105, 54, 0.08);
-  min-height: 170px;
-  padding: 13px;
-  display: flex;
-  flex-direction: column;
-}
-
-.addStudentCard::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 38%);
-}
-
-.addStudentBadge {
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  color: #1f8a3b;
-  background: #e3f3df;
-  box-shadow: inset 0 0 0 1px rgba(31, 138, 59, 0.06);
-}
-
-.addStudentBadge svg {
-  width: 20px;
-  height: 20px;
-}
-
-.addStudentHeader {
-  margin-top: 4px;
-}
-
-.addStudentHeader span {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.addStudentDescription {
-  margin: 12px 0 0;
-  max-width: 210px;
-  color: #718096;
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.addStudentContent {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  margin-top: 14px;
-  position: relative;
-  z-index: 1;
-  align-items: flex-end;
-}
-
-.addStudentContent button {
-  width: 70%;
-  min-height: 56px;
-  border: 0;
-  border-radius: 10px;
-  padding: 0 18px;
-  background: #1f6b35;
-  color: #fff;
-  font-weight: 700;
-  font-size: 15px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-}
-
-.addStudentContent button svg {
-  width: 16px;
-  height: 16px;
-}
-
-
-.addStudentContent button:active {
-  transform: translateY(0);
-  box-shadow: 0 8px 16px rgba(31, 126, 56, 0.22);
-}
-
-.cardHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 8px;
-}
-
-.cardHeader h2,
-.dashboardDonutCard h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #111827;
-}
-
-.pillButton,
-.linkButton,
-.calendarButton {
-  border: 0;
-  background: transparent;
-  color: #1f6b35;
-  font-weight: 700;
-  padding: 0;
-}
-
-.pillButton {
-  border: 1px solid #e3e7ee;
-  border-radius: 10px;
-  padding: 10px 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #334155;
-  background: #fff;
-  font-size: 14px;
-}
-
-.chartLegend {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  font-size: 13px;
-  color: #334155;
-  margin-bottom: 8px;
-}
-
-.chartLegend span,
-.donutLegendRow span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.legendDot {
-  width: 11px;
-  height: 11px;
-  border-radius: 999px;
-  display: inline-block;
-}
-
-.legendDot.blue { background: #4f71e6; }
-.legendDot.green { background: #3fb34f; }
-.legendDot.pink { background: #f04a7d; }
-.legendDot.orange { background: #f5a524; }
-.legendDot.purple { background: #8b5cf6; }
-
-.chartWrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: flex-start;
-  padding-top: 0;
-}
-
-.dashboardEmptyState {
-  display: grid;
-  place-items: center;
-  min-height: 180px;
-  padding: 18px;
-  border: 1px dashed #d7dde7;
-  border-radius: 14px;
-  background: #f8fafc;
-  color: #64748b;
-  font-size: 13px;
-  text-align: center;
-}
-
-.dashboardLineChart {
   width: 100%;
-  height: 100%;
-  max-height: none;
-  overflow: visible;
-  display: block;
+  min-height: 260px;
 }
 
-.chartGrid {
-  stroke: #edf0f4;
+.db-yearChart svg {
+  display: block;
+  overflow: visible;
+}
+
+.db-gridLine {
+  stroke: #eef1f5;
   stroke-width: 1;
 }
 
-.chartAxisLabel {
-  fill: #94a3b8;
+.db-axisBase {
+  stroke: #d5dbe3;
+  stroke-width: 1;
+}
+
+.db-axisText {
+  fill: var(--ui-ink-3);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-.chartYear {
-  fill: #64748b;
+.db-bar.boys {
+  fill: var(--ui-boys);
+}
+
+.db-bar.girls {
+  fill: var(--ui-girls);
+}
+
+.db-barTotal {
+  fill: var(--ui-ink);
   font-size: 12px;
-}
-
-.chartAxisLine {
-  stroke: #dfe6ef;
-  stroke-width: 1.2;
-}
-
-.chartLine {
-  fill: none;
-  stroke-width: 2.5;
-}
-
-.chartLine.blue { stroke: #4f71e6; }
-.chartLine.pink { stroke: #ec4a87; }
-.chartLine.green { stroke: #2eaf4a; }
-
-.chartDot {
-  fill: #fff;
-  stroke-width: 2;
-}
-
-.chartDot.blue,
-.chartValue.blue {
-  stroke: #4f71e6;
-  fill: #4f71e6;
-}
-
-.chartDot.pink,
-.chartValue.pink {
-  stroke: #ec4a87;
-  fill: #ec4a87;
-}
-
-.chartDot.green,
-.chartValue.green {
-  stroke: #2eaf4a;
-  fill: #2eaf4a;
-}
-
-.chartValue {
-  font-size: 10px;
-}
-
-.eventsTitle {
-  margin: 0 0 16px;
-  font-size: 18px;
-  font-weight: 700;
-  color: #111827;
-}
-
-.eventList {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0;
-}
-
-.eventRow {
-  display: grid;
-  grid-template-columns: 56px 1fr auto;
-  gap: 14px;
-  align-items: center;
-  padding: 14px 0;
-  border-bottom: 1px solid #edf2f7;
-  transition: background 0.15s;
-  border-radius: 8px;
-  margin: 0 -8px;
-  padding: 14px 8px;
-}
-
-.eventRow:last-child {
-  border-bottom: 0;
-}
-
-.eventRow:hover {
-  background: #f8fafc;
-}
-
-.eventDateBox {
-  width: 56px;
-  height: 60px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  text-align: center;
-  flex-shrink: 0;
-}
-
-.eventDateBox.tone-green { background: #eaf7e7; }
-.eventDateBox.tone-amber { background: #fff3dd; }
-.eventDateBox.tone-purple { background: #f0eaff; }
-
-.eventMonth {
-  font-size: 10px;
-  font-weight: 800;
-  color: #2f7a35;
-  letter-spacing: 0.08em;
-  line-height: 1;
-}
-
-.eventDay {
-  font-size: 20px;
-  font-weight: 700;
-  color: #111827;
-  line-height: 1.2;
-  margin-top: 2px;
-}
-
-.eventInfo {
-  min-width: 0;
-}
-
-.eventTitle {
-  margin: 0;
-  font-size: 15px;
   font-weight: 600;
-  color: #111827;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
-.eventVenue {
-  margin: 3px 0 0;
+.db-hoverBand {
+  fill: var(--ui-brand-soft);
+  opacity: 0.8;
+}
+
+.db-hitArea {
+  fill: transparent;
+  cursor: default;
+}
+
+.db-tooltip {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  pointer-events: none;
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-hover);
   font-size: 12px;
-  color: #64748b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--ui-ink-2);
+  pointer-events: none;
 }
 
-.eventDateTime {
+.db-tooltip strong {
+  font-size: 13px;
+  color: var(--ui-ink);
+}
+
+.db-tooltip span {
   display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.db-tooltip b {
+  margin-left: auto;
+  color: var(--ui-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.db-tooltipTotal {
+  padding-top: 4px;
+  margin-top: 2px;
+  border-top: 1px solid var(--ui-border);
+}
+
+/* ---------- Bar list ---------- */
+
+.db-barList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.db-barListHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.db-barListLabel {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ui-ink-2);
+}
+
+.db-barListValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.db-barListValue small {
+  min-width: 34px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-ink-3);
+}
+
+.db-barTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: #eef1f5;
+  overflow: hidden;
+}
+
+.db-barFill {
+  height: 100%;
+  min-width: 4px;
+  border-radius: 999px;
+  background: var(--ui-brand);
+  transition: width 0.4s ease;
+}
+
+@media (max-width: 860px) {
+  .db-legendNote {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .db-idBadge {
+    display: none;
+  }
+}
+
+/* ---------- Brand hero ---------- */
+.db-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  overflow: hidden;
+  padding: 30px 32px 78px;
+  border-radius: 18px;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(180, 220, 150, 0.22) 0%, rgba(180, 220, 150, 0) 55%),
+    linear-gradient(125deg, var(--ui-forest) 0%, var(--ui-brand-strong) 45%, var(--ui-brand) 100%);
+  box-shadow: 0 14px 34px -18px rgba(29, 48, 25, 0.55);
+}
+
+.db-heroBody {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 640px;
+}
+
+.db-heroEyebrow {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #475569;
-  flex-shrink: 0;
+  margin: 0 0 12px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ui-leaf);
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.eventClockIcon {
+.db-heroEyebrow svg {
   width: 16px;
   height: 16px;
-  flex-shrink: 0;
-  color: #94a3b8;
 }
 
-.eventDateTimeInner {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
+.db-heroTitle {
+  margin: 0;
+  font-family: var(--ui-font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #fff;
 }
 
-.eventFullDate {
-  font-size: 13px;
-  font-weight: 500;
-  color: #334155;
-  white-space: nowrap;
+.db-heroText {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.82);
 }
 
-.eventTime {
-  font-size: 12px;
-  color: #64748b;
-  white-space: nowrap;
-}
-
-.donutLayout {
-  display: grid;
-  grid-template-columns: 214px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  margin-top: 10px;
-}
-
-.donutWrap {
-  position: relative;
-  width: 184px;
-  height: 184px;
-  margin: 0 auto;
-}
-
-.donutWrap svg {
-  width: 100%;
-  height: 100%;
-}
-
-.donutTrack {
-  fill: none;
-  stroke: #eef2f7;
-}
-
-.donutSeg {
-  fill: none;
-}
-
-.donutCenter {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  pointer-events: none;
-  transform: translateY(0);
-}
-
-.donutCenter strong {
-  font-size: 29px;
-  line-height: 1;
-  color: #111827;
-  font-weight: 800;
-}
-
-.donutCenter span {
-  font-size: 12px;
-  color: #64748b;
-  margin-top: 2px;
+.db-heroText b {
+  color: #fff;
   font-weight: 600;
-  letter-spacing: 0.02em;
 }
 
-.donutLegend {
-  display: grid;
-  gap: 12px;
-  padding-left: 8px;
+.db-heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
 }
 
-.donutLegendRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  font-size: 11px;
-  color: #334155;
+.ui-btn.db-heroBtn {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
 }
 
-.donutLegendRow span {
-  min-width: 0;
+.ui-btn.db-heroBtn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.42);
 }
 
-.donutLegendRow strong {
-  min-width: 58px;
-  text-align: right;
-  font-weight: 500;
+.ui-btn.db-heroBtn.isPrimary {
+  border-color: #fff;
+  background: #fff;
+  color: var(--ui-brand-strong);
 }
 
-@media (max-width: 1280px) {
-  .dashboardTopRow,
-  .dashboardBottomRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.ui-btn.db-heroBtn.isPrimary:hover {
+  background: var(--ui-brand-soft);
+}
 
-  .dashboardMiddleRow {
-    grid-template-columns: 1fr;
+.ui-btn.db-heroBtn:focus-visible {
+  outline: 2px solid var(--ui-leaf);
+  outline-offset: 2px;
+}
+
+/* Soft decoration: a leaf glow, an earth glow and a fading dot texture.
+   Nothing figurative, so nothing can look clipped. */
+.db-hero::before,
+.db-hero::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.db-hero::before {
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.2px, transparent 1.4px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(100deg, transparent 45%, #000 100%);
+  mask-image: linear-gradient(100deg, transparent 45%, #000 100%);
+}
+
+.db-hero::after {
+  right: -120px;
+  top: -140px;
+  width: 460px;
+  height: 460px;
+  background: radial-gradient(closest-side, rgba(180, 220, 150, 0.28), rgba(180, 220, 150, 0));
+}
+
+/* Sprout: sits fully inside the visible band, above the overlapping figure cards */
+.db-heroArt {
+  position: absolute;
+  top: 22px;
+  right: 56px;
+  z-index: 0;
+  width: 196px;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.db-heroHalo {
+  fill: rgba(255, 255, 255, 0.06);
+}
+
+.db-heroSoil {
+  fill: var(--ui-earth);
+}
+
+.db-heroStem {
+  fill: none;
+  stroke: var(--ui-leaf);
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.db-heroLeaf {
+  fill: rgba(180, 220, 150, 0.55);
+}
+
+.db-heroLeaf.isBright {
+  fill: var(--ui-leaf);
+}
+
+@media (max-width: 1180px) {
+  .db-heroArt {
+    width: 150px;
+    right: 28px;
+    opacity: 0.6;
   }
 }
 
-@media (max-width: 900px) {
-  .dashboardTopRow,
-  .dashboardBottomRow {
-    grid-template-columns: 1fr;
-  }
-
-  .addStudentContent,
-  .donutLayout {
-    grid-template-columns: 1fr;
-  }
-
-  .donutWrap {
-    width: 184px;
-    height: 184px;
-  }
-
-  .eventRow {
-    grid-template-columns: 56px 1fr;
-    gap: 10px;
-  }
-
-  .eventDateTime {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    padding-left: 70px;
-    margin-top: -4px;
-  }
-
-  .eventDateTimeInner {
-    align-items: flex-start;
+@media (max-width: 760px) {
+  .db-heroArt {
+    display: none;
   }
 }
 
-@media (max-width: 640px) {
-  .statCard,
-  .addStudentCard,
-  .chartCard,
-  .eventsCard,
-  .dashboardDonutCard,
-  .dashboardRecentCard {
-    padding: 14px;
+/* The figures sit on the hero's lower edge */
+.db-kpis {
+  position: relative;
+  z-index: 2;
+  margin: -58px 20px 0;
+}
+
+.db-kpis .ui-stat {
+  box-shadow: 0 10px 28px -14px rgba(29, 48, 25, 0.35);
+}
+
+@media (max-width: 600px) {
+  .db-hero {
+    padding: 22px 18px 24px;
+    border-radius: 14px;
   }
 
-  .chartCard,
-  .eventsCard {
-    height: auto;
-    min-height: 360px;
+  .db-heroTitle {
+    font-size: 20px;
   }
 
-  .statValue {
-    font-size: 38px;
+  .db-heroText {
+    font-size: 14px;
+  }
+
+  .db-heroActions .ui-btn {
+    flex: 1 1 auto;
+  }
+
+  .db-kpis {
+    margin: 0;
   }
 }

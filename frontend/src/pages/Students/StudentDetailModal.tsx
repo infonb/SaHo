@@ -6,13 +6,14 @@ export default function StudentDetailModal({ student, onClose }: { student: Stud
   if (!student) return null;
 
   return (
-    <Modal
-      open={!!student}
-      onClose={onClose}
-      title=" "
-      width={980}
-    >
-      <StudentFormPage embedded mode="view" studentId={student.student_id} studentSnapshot={student} onCancel={onClose} />
+    <Modal open={!!student} onClose={onClose} title="Student profile" width={900}>
+      <StudentFormPage
+        embedded
+        mode="view"
+        studentId={student.student_id}
+        studentSnapshot={student}
+        onCancel={onClose}
+      />
     </Modal>
   );
 }

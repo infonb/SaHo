@@ -1,4 +1,4 @@
-import { type ComponentProps, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -28,10 +28,19 @@ import {
   type StudentRequestPayload,
 } from '../../api/studentService';
 import Button from '../../components/common/Button';
+import { FormShell, Stepper } from '../../components/form';
+import { Tag } from '../../components/ui';
+import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiCheck } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import type { StudentView } from '../../types';
-import StudentProfileSections, { type StudentFormState, type StudentFormErrors, GENDER_OPTIONS, ORPHAN_STATUS_OPTIONS, RELIGION_OPTIONS } from './StudentProfileSections';
+import StudentProfileSections, {
+  type StudentFormState,
+  type StudentFormErrors,
+  GENDER_OPTIONS,
+  ORPHAN_STATUS_OPTIONS,
+  RELIGION_OPTIONS,
+} from './StudentProfileSections';
 import { HiOutlineXMark } from 'react-icons/hi2';
 
 const init: StudentFormState = {
@@ -88,19 +97,35 @@ interface StudentFormPageProps {
 }
 
 const steps = [
-  { key: 'personal', label: 'Student Information' },
-  { key: 'location', label: 'Academic Information' },
-  { key: 'guardian', label: 'Family & Guardian' },
+  { key: 'personal', label: 'Student details' },
+  { key: 'location', label: 'School & class' },
+  { key: 'guardian', label: 'Family & guardian' },
 ] as const;
 
-type StudentFormStep = typeof steps[number]['key'];
+type StudentFormStep = (typeof steps)[number]['key'];
 
 const personalRequiredFields: (keyof StudentFormState)[] = [
-  'first_name', 'last_name', 'dob', 'gender', 'aadhaar_number', 'religion', 'caste', 'orphan_status'
+  'first_name',
+  'last_name',
+  'dob',
+  'gender',
+  'aadhaar_number',
+  'religion',
+  'caste',
+  'orphan_status',
 ];
 
 const locationRequiredFields: (keyof StudentFormState)[] = [
-  'academic_year_id', 'course_id', 'st_id', 'dist_id', 'mndl_id', 'vil_id', 'sch_id', 'class_id', 'admission_type', 'status'
+  'academic_year_id',
+  'course_id',
+  'st_id',
+  'dist_id',
+  'mndl_id',
+  'vil_id',
+  'sch_id',
+  'class_id',
+  'admission_type',
+  'status',
 ];
 
 const guardianRequiredFields: (keyof StudentFormState)[] = [
@@ -161,15 +186,18 @@ const requiredFieldLabels: Partial<Record<keyof StudentFormState, string>> = {
 const stepRequiredFields: Record<StudentFormStep, (keyof StudentFormState)[]> = {
   personal: personalRequiredFields,
   location: locationRequiredFields,
-  guardian: guardianRequiredFields
+  guardian: guardianRequiredFields,
 };
 
-const fieldStepMap = steps.reduce((map, step) => {
-  stepRequiredFields[step.key].forEach(field => {
-    map[field] = step.key;
-  });
-  return map;
-}, {} as Partial<Record<keyof StudentFormState, StudentFormStep>>);
+const fieldStepMap = steps.reduce(
+  (map, step) => {
+    stepRequiredFields[step.key].forEach((field) => {
+      map[field] = step.key;
+    });
+    return map;
+  },
+  {} as Partial<Record<keyof StudentFormState, StudentFormStep>>,
+);
 fieldStepMap.email = 'personal';
 fieldStepMap.sibling_aadhaar = 'guardian';
 
@@ -192,7 +220,10 @@ const getAge = (dateValue: string) => {
 };
 
 const splitName = (fullName: string | null | undefined) => {
-  const parts = String(fullName ?? '').trim().split(/\s+/).filter(Boolean);
+  const parts = String(fullName ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   if (parts.length === 0) return { first: '', last: '' };
   if (parts.length === 1) return { first: parts[0], last: '' };
   return { first: parts[0], last: parts.slice(1).join(' ') };
@@ -259,20 +290,19 @@ const firstBoolean = (source: Record<string, any> | null | undefined, keys: stri
 
 const sameName = (a: { first: string; last: string }, b: { first: string; last: string }) => {
   const normalize = (value: string) => value.trim().toLowerCase();
-  return Boolean(a.first || a.last)
-    && normalize(a.first) === normalize(b.first)
-    && normalize(a.last) === normalize(b.last);
+  return (
+    Boolean(a.first || a.last) && normalize(a.first) === normalize(b.first) && normalize(a.last) === normalize(b.last)
+  );
 };
 
-function PrimaryButton(props: ComponentProps<typeof Button>) {
-  return <Button {...props} className={props.className ?? ''} />;
-}
-
-function SecondaryButton(props: ComponentProps<typeof Button>) {
-  return <Button {...props} variant="outline" className={`studentSecondaryButton ${props.className ?? ''}`} />;
-}
-
-export default function StudentFormPage({ embedded = false, mode, studentId, studentSnapshot, onCancel, onSuccess }: StudentFormPageProps) {
+export default function StudentFormPage({
+  embedded = false,
+  mode,
+  studentId,
+  studentSnapshot,
+  onCancel,
+  onSuccess,
+}: StudentFormPageProps) {
   const { id } = useParams();
   const isView = mode === 'view';
   const effectiveStudentId = studentId ?? (id ? Number(id) : undefined);
@@ -324,12 +354,15 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
   const formRef = useRef<HTMLFormElement>(null);
   const finalSubmitRequested = useRef(false);
 
-  const activeStepIndex = steps.findIndex(step => step.key === activeStep);
+  const activeStepIndex = steps.findIndex((step) => step.key === activeStep);
 
   const mapLabelToOptionValue = (input: string | null | undefined, options: [string, string][]) => {
     if (!input) return '';
     const normalizedInput = String(input).trim().toLowerCase();
-    const found = options.find(([value, label]) => String(value) === String(input) || label === input || label.trim().toLowerCase() === normalizedInput);
+    const found = options.find(
+      ([value, label]) =>
+        String(value) === String(input) || label === input || label.trim().toLowerCase() === normalizedInput,
+    );
     return found ? found[0] : '';
   };
   const nav = useNavigate();
@@ -339,9 +372,9 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
   const updateStepErrors = (step: StudentFormStep, nextForm: StudentFormState) => {
     const stepErrors = buildValidationErrors([step], nextForm);
     const fieldsToValidate = getFieldsToValidate([step], nextForm);
-    setErrors(current => {
+    setErrors((current) => {
       const next = { ...current };
-      fieldsToValidate.forEach(field => {
+      fieldsToValidate.forEach((field) => {
         if (stepErrors[field]) next[field] = stepErrors[field];
         else delete next[field];
       });
@@ -350,26 +383,29 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
   };
 
   const setField = (key: keyof StudentFormState, value: string) => {
-    const nextValue = key === 'aadhaar_number' || key === 'sibling_aadhaar'
-      ? value.replace(/\D/g, '').slice(0, 12)
-      : key === 'phone'
-      ? value.replace(/\D/g, '').slice(0, 10)
-      : key === 'dob'
-      ? normalizeDateValue(value)
-      : value;
+    const nextValue =
+      key === 'aadhaar_number' || key === 'sibling_aadhaar'
+        ? value.replace(/\D/g, '').slice(0, 12)
+        : key === 'phone'
+          ? value.replace(/\D/g, '').slice(0, 10)
+          : key === 'dob'
+            ? normalizeDateValue(value)
+            : value;
 
-    const relationValue = (label: string) => relationships.find(([, optionLabel]) => optionLabel.trim().toLowerCase() === label.toLowerCase())?.[0] ?? '';
+    const relationValue = (label: string) =>
+      relationships.find(([, optionLabel]) => optionLabel.trim().toLowerCase() === label.toLowerCase())?.[0] ?? '';
 
     setForm((current) => {
       const apply = (next: StudentFormState, extraSteps: StudentFormStep[] = []) => {
         const step = fieldStepMap[key];
         const stepsToValidate = new Set<StudentFormStep>(extraSteps);
         if (step) stepsToValidate.add(step);
-        stepsToValidate.forEach(stepToValidate => updateStepErrors(stepToValidate, next));
+        stepsToValidate.forEach((stepToValidate) => updateStepErrors(stepToValidate, next));
         return next;
       };
 
-      if (key === 'st_id') return apply({ ...current, st_id: nextValue, dist_id: '', mndl_id: '', vil_id: '', sch_id: '' });
+      if (key === 'st_id')
+        return apply({ ...current, st_id: nextValue, dist_id: '', mndl_id: '', vil_id: '', sch_id: '' });
       if (key === 'course_id') return apply({ ...current, course_id: nextValue, class_id: '' });
       if (key === 'dist_id') return apply({ ...current, dist_id: nextValue, mndl_id: '', vil_id: '', sch_id: '' });
       if (key === 'mndl_id') return apply({ ...current, mndl_id: nextValue, vil_id: '', sch_id: '' });
@@ -433,7 +469,14 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
         return apply(next);
       }
 
-      if (key === 'guardian_first' || key === 'guardian_last' || key === 'occ' || key === 'relation' || key === 'phone' || key === 'addr') {
+      if (
+        key === 'guardian_first' ||
+        key === 'guardian_last' ||
+        key === 'occ' ||
+        key === 'relation' ||
+        key === 'phone' ||
+        key === 'addr'
+      ) {
         return apply({ ...current, [key]: nextValue }, ['guardian']);
       }
 
@@ -449,7 +492,7 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
     });
     const step = fieldStepMap[key];
     if (!step) return;
-    setErrors(current => {
+    setErrors((current) => {
       const stepErrors = buildValidationErrors([step]);
       const next = { ...current };
       if (stepErrors[key]) next[key] = stepErrors[key];
@@ -551,13 +594,27 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
         }
 
         setStudentStateList(statesResponse);
-        const stateEntries: [string, string][] = statesResponse.map((item): [string, string] => [String(item.stId), item.stName]).filter(([, label]) => !!label);
-        const academicYearEntries: [string, string][] = academicYearsResponse.map((item): [string, string] => [String(item.academicYearId), item.academicYearName]).filter(([value, label]) => !!value && !!label);
-        const casteEntries: [string, string][] = castesResponse.map((item): [string, string] => [String(item.casteId), item.casteName]).filter(([value, label]) => !!value && !!label);
-        const relationshipEntries: [string, string][] = relationshipsResponse.map((item): [string, string] => [String(item.relationship_id), item.relationship_name]).filter(([value, label]) => !!value && !!label);
-        const occupationEntries: [string, string][] = occupationsResponse.map((item: LabelValueOption): [string, string] => [String(item.value), item.label]).filter(([value, label]) => !!value && !!label);
-        const parentStatusEntries: [string, string][] = parentStatusesResponse.map((item: LabelValueOption): [string, string] => [String(item.value), item.label]).filter(([value, label]) => !!value && !!label);
-        const courseEntries: [string, string][] = coursesResponse.map((item): [string, string] => [String(item.courseId), item.courseName]).filter(([value, label]) => !!value && !!label);
+        const stateEntries: [string, string][] = statesResponse
+          .map((item): [string, string] => [String(item.stId), item.stName])
+          .filter(([, label]) => !!label);
+        const academicYearEntries: [string, string][] = academicYearsResponse
+          .map((item): [string, string] => [String(item.academicYearId), item.academicYearName])
+          .filter(([value, label]) => !!value && !!label);
+        const casteEntries: [string, string][] = castesResponse
+          .map((item): [string, string] => [String(item.casteId), item.casteName])
+          .filter(([value, label]) => !!value && !!label);
+        const relationshipEntries: [string, string][] = relationshipsResponse
+          .map((item): [string, string] => [String(item.relationship_id), item.relationship_name])
+          .filter(([value, label]) => !!value && !!label);
+        const occupationEntries: [string, string][] = occupationsResponse
+          .map((item: LabelValueOption): [string, string] => [String(item.value), item.label])
+          .filter(([value, label]) => !!value && !!label);
+        const parentStatusEntries: [string, string][] = parentStatusesResponse
+          .map((item: LabelValueOption): [string, string] => [String(item.value), item.label])
+          .filter(([value, label]) => !!value && !!label);
+        const courseEntries: [string, string][] = coursesResponse
+          .map((item): [string, string] => [String(item.courseId), item.courseName])
+          .filter(([value, label]) => !!value && !!label);
 
         setStates(stateEntries);
         setAcademicYears(academicYearEntries);
@@ -566,8 +623,16 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
         setRelationships(relationshipEntries);
         setOccupations(occupationEntries);
         setParentStatuses(parentStatusEntries);
-        setAdmissionTypes(admissionTypesResponse.map((item: LabelValueOption): [string, string] => [String(item.value), item.label]).filter(([value, label]) => !!value && !!label));
-        setAcademicStatuses(academicStatusesResponse.map((item: LabelValueOption): [string, string] => [String(item.value), item.label]).filter(([value, label]) => !!value && !!label));
+        setAdmissionTypes(
+          admissionTypesResponse
+            .map((item: LabelValueOption): [string, string] => [String(item.value), item.label])
+            .filter(([value, label]) => !!value && !!label),
+        );
+        setAcademicStatuses(
+          academicStatusesResponse
+            .map((item: LabelValueOption): [string, string] => [String(item.value), item.label])
+            .filter(([value, label]) => !!value && !!label),
+        );
 
         if ((isEdit || isView) && effectiveStudentId) {
           await loadStudent(effectiveStudentId, statesResponse, {
@@ -735,7 +800,7 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
     }
     const found = await findStudentByAadhaar(form.sibling_aadhaar);
     if (found) {
-      if (siblingsList.some(s => s.studentId === found.studentId)) {
+      if (siblingsList.some((s) => s.studentId === found.studentId)) {
         toast('This student is already added as a sibling.', 'error');
         return;
       }
@@ -743,8 +808,8 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
         toast('A student cannot be their own sibling.', 'error');
         return;
       }
-      setSiblingsList(prev => [...prev, found]);
-      setForm(prev => ({ ...prev, sibling_aadhaar: '' }));
+      setSiblingsList((prev) => [...prev, found]);
+      setForm((prev) => ({ ...prev, sibling_aadhaar: '' }));
       toast(`Found: ${found.studentName}`, 'success');
     } else {
       toast('No matching student found.', 'error');
@@ -752,7 +817,7 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
   };
 
   const removeSibling = (index: number) => {
-    setSiblingsList(prev => prev.filter((_, i) => i !== index));
+    setSiblingsList((prev) => prev.filter((_, i) => i !== index));
   };
 
   const navigateToSibling = async (siblingId: number) => {
@@ -780,11 +845,12 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
       courses: [string, string][];
       classes: [string, string][];
       snapshot?: StudentView | null;
-    }
+    },
   ) => {
     setEditLoading(true);
     try {
-      const student = ((await getStudentById(studentId).catch(() => undefined)) ?? viewFallback?.snapshot) as unknown as (StudentProfileResponse & StudentView & Record<string, any>) | undefined;
+      const student = ((await getStudentById(studentId).catch(() => undefined)) ??
+        viewFallback?.snapshot) as unknown as (StudentProfileResponse & StudentView & Record<string, any>) | undefined;
       const snapshot = viewFallback?.snapshot ?? student;
       if (!student) {
         throw new Error('Student not found');
@@ -795,35 +861,99 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
       const fatherName = splitName(student.fatherName ?? firstString(student, ['father_name', 'father.name']));
       const motherName = splitName(student.motherName ?? firstString(student, ['mother_name', 'mother.name']));
       const guardianName = splitName(student.guardianName ?? snapshot?.guardian_full_name);
-      const guardianRelationLabel = String(student.guardianRelationName || student.relationshipName || snapshot?.guardian_relation_name || '').trim();
+      const guardianRelationLabel = String(
+        student.guardianRelationName || student.relationshipName || snapshot?.guardian_relation_name || '',
+      ).trim();
       const guardianRelationValue = mapLabelToOptionValue(guardianRelationLabel, viewFallback?.relationships ?? []);
-      const fatherOccupationInput = student.fatherOccupation !== undefined && student.fatherOccupation !== null ? String(student.fatherOccupation) : firstString(student, ['father_occupation']);
-      const motherOccupationInput = student.motherOccupation !== undefined && student.motherOccupation !== null ? String(student.motherOccupation) : firstString(student, ['mother_occupation']);
-      const fatherStatusInput = student.fatherStatus !== undefined && student.fatherStatus !== null ? String(student.fatherStatus) : firstString(student, ['father_status']);
-      const motherStatusInput = student.motherStatus !== undefined && student.motherStatus !== null ? String(student.motherStatus) : firstString(student, ['mother_status']);
+      const fatherOccupationInput =
+        student.fatherOccupation !== undefined && student.fatherOccupation !== null
+          ? String(student.fatherOccupation)
+          : firstString(student, ['father_occupation']);
+      const motherOccupationInput =
+        student.motherOccupation !== undefined && student.motherOccupation !== null
+          ? String(student.motherOccupation)
+          : firstString(student, ['mother_occupation']);
+      const fatherStatusInput =
+        student.fatherStatus !== undefined && student.fatherStatus !== null
+          ? String(student.fatherStatus)
+          : firstString(student, ['father_status']);
+      const motherStatusInput =
+        student.motherStatus !== undefined && student.motherStatus !== null
+          ? String(student.motherStatus)
+          : firstString(student, ['mother_status']);
       const fatherOccupation = mapLabelToOptionValue(fatherOccupationInput, viewFallback?.occupations ?? []);
       const motherOccupation = mapLabelToOptionValue(motherOccupationInput, viewFallback?.occupations ?? []);
       const fatherStatus = mapLabelToOptionValue(fatherStatusInput, viewFallback?.statuses ?? []);
       const motherStatus = mapLabelToOptionValue(motherStatusInput, viewFallback?.statuses ?? []);
-      const fatherIsGuardian = firstBoolean(student, ['fatherIsGuardian', 'father_is_guardian', 'isFatherGuardian'])
-        ?? (guardianRelationLabel.toLowerCase() === 'father' || sameName(fatherName, guardianName));
-      const motherIsGuardian = firstBoolean(student, ['motherIsGuardian', 'mother_is_guardian', 'isMotherGuardian'])
-        ?? (guardianRelationLabel.toLowerCase() === 'mother' || sameName(motherName, guardianName));
-      const relationValue = guardianRelationValue || mapLabelToOptionValue(fatherIsGuardian ? 'Father' : motherIsGuardian ? 'Mother' : guardianRelationLabel, viewFallback?.relationships ?? []);
-      const guardianFirst = fatherIsGuardian ? fatherName.first : motherIsGuardian ? motherName.first : student.guardianFirstName ?? guardianName.first;
-      const guardianLast = fatherIsGuardian ? fatherName.last : motherIsGuardian ? motherName.last : student.guardianLastName ?? guardianName.last;
-      const guardianOccupation = fatherIsGuardian ? fatherOccupation : motherIsGuardian ? motherOccupation : firstString(student, ['occ']) || '';
+      const fatherIsGuardian =
+        firstBoolean(student, ['fatherIsGuardian', 'father_is_guardian', 'isFatherGuardian']) ??
+        (guardianRelationLabel.toLowerCase() === 'father' || sameName(fatherName, guardianName));
+      const motherIsGuardian =
+        firstBoolean(student, ['motherIsGuardian', 'mother_is_guardian', 'isMotherGuardian']) ??
+        (guardianRelationLabel.toLowerCase() === 'mother' || sameName(motherName, guardianName));
+      const relationValue =
+        guardianRelationValue ||
+        mapLabelToOptionValue(
+          fatherIsGuardian ? 'Father' : motherIsGuardian ? 'Mother' : guardianRelationLabel,
+          viewFallback?.relationships ?? [],
+        );
+      const guardianFirst = fatherIsGuardian
+        ? fatherName.first
+        : motherIsGuardian
+          ? motherName.first
+          : (student.guardianFirstName ?? guardianName.first);
+      const guardianLast = fatherIsGuardian
+        ? fatherName.last
+        : motherIsGuardian
+          ? motherName.last
+          : (student.guardianLastName ?? guardianName.last);
+      const guardianOccupation = fatherIsGuardian
+        ? fatherOccupation
+        : motherIsGuardian
+          ? motherOccupation
+          : firstString(student, ['occ']) || '';
       const guardianPhone = student.phoneNumber ?? snapshot?.guardian_phone ?? '';
       const guardianAddress = student.addr ?? '';
-      const aadhaarNumber = firstString(student, ['aadhaarNumber', 'aadhaar_number', 'aadharNumber', 'aadhar_number']) || snapshot?.aadhaar_number || '';
-      const religionValue = firstString(student, ['religion', 'religionName', 'religion_name', 'religionLabel', 'religion_label']) || snapshot?.religion || '';
-      const casteValue = firstString(student, ['casteName', 'caste_name', 'caste', 'casteLabel', 'caste_label']) || snapshot?.caste || '';
+      const aadhaarNumber =
+        firstString(student, ['aadhaarNumber', 'aadhaar_number', 'aadharNumber', 'aadhar_number']) ||
+        snapshot?.aadhaar_number ||
+        '';
+      const religionValue =
+        firstString(student, ['religion', 'religionName', 'religion_name', 'religionLabel', 'religion_label']) ||
+        snapshot?.religion ||
+        '';
+      const casteValue =
+        firstString(student, ['casteName', 'caste_name', 'caste', 'casteLabel', 'caste_label']) ||
+        snapshot?.caste ||
+        '';
       const casteId = firstString(student, ['casteId', 'caste_id']);
-      const academicYearValue = firstString(student, ['academicYearId', 'academic_year_id', 'academicDetails.academicYearId', 'academicDetails.academic_year_id']) || firstString(snapshot as Record<string, any>, ['academicYearId', 'academic_year_id']);
-      const rollNumberValue = firstString(student, ['rollNumber', 'roll_number', 'academicDetails.rollNumber', 'academicDetails.roll_number']) || firstString(snapshot as Record<string, any>, ['rollNumber', 'roll_number']);
-      const admissionTypeValue = firstString(student, ['admissionType', 'admission_type', 'academicDetails.admissionType', 'academicDetails.admission_type']) || firstString(snapshot as Record<string, any>, ['admissionType', 'admission_type']);
-      const academicStatusValue = firstString(student, ['status', 'academicDetails.status']) || firstString(snapshot as Record<string, any>, ['status']);
-      const remarksValue = firstString(student, ['remarks', 'academicDetails.remarks']) || firstString(snapshot as Record<string, any>, ['remarks']);
+      const academicYearValue =
+        firstString(student, [
+          'academicYearId',
+          'academic_year_id',
+          'academicDetails.academicYearId',
+          'academicDetails.academic_year_id',
+        ]) || firstString(snapshot as Record<string, any>, ['academicYearId', 'academic_year_id']);
+      const rollNumberValue =
+        firstString(student, [
+          'rollNumber',
+          'roll_number',
+          'academicDetails.rollNumber',
+          'academicDetails.roll_number',
+        ]) || firstString(snapshot as Record<string, any>, ['rollNumber', 'roll_number']);
+      const admissionTypeValue =
+        firstString(student, [
+          'admissionType',
+          'admission_type',
+          'academicDetails.admissionType',
+          'academicDetails.admission_type',
+        ]) || firstString(snapshot as Record<string, any>, ['admissionType', 'admission_type']);
+      const academicStatusValue =
+        firstString(student, ['status', 'academicDetails.status']) ||
+        firstString(snapshot as Record<string, any>, ['status']);
+      const remarksValue =
+        firstString(student, ['remarks', 'academicDetails.remarks']) ||
+        firstString(snapshot as Record<string, any>, ['remarks']);
       const newForm: StudentFormState = {
         ...init,
         first_name: firstName,
@@ -834,9 +964,23 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
         aadhaar_number: aadhaarNumber.replace(/\D/g, '').slice(0, 12),
         religion: mapLabelToOptionValue(religionValue, RELIGION_OPTIONS),
         blood_group: student.bloodGroup ?? snapshot?.blood_group ?? '',
-        academic_year_id: academicYearValue ? String(academicYearValue) : mapLabelToOptionValue(firstString(student, ['academicYearName', 'academic_year_name', 'academicDetails.academicYearName', 'academicDetails.academic_year_name']) || firstString(snapshot as Record<string, any>, ['academicYearName', 'academic_year_name']), viewFallback?.academicYears ?? []),
-        course_id: firstString(student, ['courseId', 'course_id', 'academicDetails.courseId', 'academicDetails.course_id']) || '',
-        class_id: student.classId ? String(student.classId) : mapLabelToOptionValue(snapshot?.class_id, viewFallback?.classes ?? []),
+        academic_year_id: academicYearValue
+          ? String(academicYearValue)
+          : mapLabelToOptionValue(
+              firstString(student, [
+                'academicYearName',
+                'academic_year_name',
+                'academicDetails.academicYearName',
+                'academicDetails.academic_year_name',
+              ]) || firstString(snapshot as Record<string, any>, ['academicYearName', 'academic_year_name']),
+              viewFallback?.academicYears ?? [],
+            ),
+        course_id:
+          firstString(student, ['courseId', 'course_id', 'academicDetails.courseId', 'academicDetails.course_id']) ||
+          '',
+        class_id: student.classId
+          ? String(student.classId)
+          : mapLabelToOptionValue(snapshot?.class_id, viewFallback?.classes ?? []),
         orphan_status: mapLabelToOptionValue(student.orphanStatus || snapshot?.orphan_status, ORPHAN_STATUS_OPTIONS),
         image_url: getStudentImageValue(student, snapshot),
         roll_number: rollNumberValue,
@@ -871,28 +1015,34 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
 
       setForm(newForm);
       setFamilyId(student.familyId ?? null);
-      setGuardianRecordId((student.guardianId ?? (snapshot as StudentView | null)?.guardian_id) ?? null);
+      setGuardianRecordId(student.guardianId ?? (snapshot as StudentView | null)?.guardian_id ?? null);
       setStudentAcademicId(student.studentAcademicId ?? null);
       setSelectedImageFile(null);
       if (effectiveStudentId && (student.siblingId || snapshot?.sibling_id || snapshot?.sibling_student_id)) {
-        getStudentSiblings(effectiveStudentId).then(sibList => {
-          setSiblingsList(sibList.map(s => ({
-            studentId: s.studentId,
-            studentName: s.fullName,
-            classId: s.classId ?? 0,
-            className: s.className ?? '',
-            schoolName: s.schoolName ?? '',
-          })));
-        }).catch(() => {
-          const ids = ((student.siblingId || snapshot?.sibling_id) ?? '').split(',').filter(Boolean);
-          setSiblingsList(ids.map((id: string) => ({
-            studentId: Number(id),
-            studentName: snapshot?.sibling_student_name || `ID: ${id}`,
-            classId: Number(snapshot?.class_id) || 0,
-            className: '',
-            schoolName: snapshot?.sch_name || '',
-          })));
-        });
+        getStudentSiblings(effectiveStudentId)
+          .then((sibList) => {
+            setSiblingsList(
+              sibList.map((s) => ({
+                studentId: s.studentId,
+                studentName: s.fullName,
+                classId: s.classId ?? 0,
+                className: s.className ?? '',
+                schoolName: s.schoolName ?? '',
+              })),
+            );
+          })
+          .catch(() => {
+            const ids = ((student.siblingId || snapshot?.sibling_id) ?? '').split(',').filter(Boolean);
+            setSiblingsList(
+              ids.map((id: string) => ({
+                studentId: Number(id),
+                studentName: snapshot?.sibling_student_name || `ID: ${id}`,
+                classId: Number(snapshot?.class_id) || 0,
+                className: '',
+                schoolName: snapshot?.sch_name || '',
+              })),
+            );
+          });
       } else {
         setSiblingsList([]);
       }
@@ -905,7 +1055,8 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
       const districtName = student.distName || snapshot?.dist_name;
       const mandalName = student.mndlName || snapshot?.mndl_name;
       const villageName = student.vilName || snapshot?.vil_name;
-      const schoolName = firstString(student, ['schName', 'sch_name', 'schoolName', 'school_name']) || snapshot?.sch_name;
+      const schoolName =
+        firstString(student, ['schName', 'sch_name', 'schoolName', 'school_name']) || snapshot?.sch_name;
       setProfileSchoolName(schoolName || '');
 
       if (stateName) {
@@ -967,52 +1118,64 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
     const currentStudentId = effectiveStudentId;
     const nameMap = new Map<number, string>();
     if (currentStudentId) {
-      nameMap.set(currentStudentId, [form.first_name, form.last_name].filter(Boolean).join(' ') || `Student #${currentStudentId}`);
+      nameMap.set(
+        currentStudentId,
+        [form.first_name, form.last_name].filter(Boolean).join(' ') || `Student #${currentStudentId}`,
+      );
     }
-    siblingsList.forEach(s => nameMap.set(s.studentId, s.studentName));
+    siblingsList.forEach((s) => nameMap.set(s.studentId, s.studentName));
 
     let currentStudentSiblings: StudentSiblingInfo[] = [];
     if (currentStudentId) {
-      try { currentStudentSiblings = await getStudentSiblings(currentStudentId); } catch { /* ignore */ }
+      try {
+        currentStudentSiblings = await getStudentSiblings(currentStudentId);
+      } catch {
+        /* ignore */
+      }
     }
-    currentStudentSiblings.forEach(s => nameMap.set(s.studentId, s.fullName));
+    currentStudentSiblings.forEach((s) => nameMap.set(s.studentId, s.fullName));
 
     const selectedSiblingGroups = new Map<number, StudentSiblingInfo[]>();
     for (const id of siblingIds) {
       try {
         const grp = await getStudentSiblings(id);
         selectedSiblingGroups.set(id, grp);
-        grp.forEach(s => nameMap.set(s.studentId, s.fullName));
-      } catch { selectedSiblingGroups.set(id, []); }
+        grp.forEach((s) => nameMap.set(s.studentId, s.fullName));
+      } catch {
+        selectedSiblingGroups.set(id, []);
+      }
     }
 
     const currentHas = currentStudentSiblings.length > 0;
-    const anySelectedHas = Array.from(selectedSiblingGroups.values()).some(g => g.length > 0);
+    const anySelectedHas = Array.from(selectedSiblingGroups.values()).some((g) => g.length > 0);
     if (!currentHas && !anySelectedHas) return true;
 
     const mergedIds = new Set<number>();
     if (currentStudentId) mergedIds.add(currentStudentId);
-    siblingIds.forEach(id => mergedIds.add(id));
+    siblingIds.forEach((id) => mergedIds.add(id));
     for (const [, grp] of selectedSiblingGroups) {
-      grp.forEach(s => mergedIds.add(s.studentId));
+      grp.forEach((s) => mergedIds.add(s.studentId));
     }
 
     const sortedIds = [...mergedIds];
     const futureSiblings = new Map<number, number[]>();
     for (const id of sortedIds) {
-      futureSiblings.set(id, sortedIds.filter(other => other !== id));
+      futureSiblings.set(
+        id,
+        sortedIds.filter((other) => other !== id),
+      );
     }
 
-    const previewLines = sortedIds.map(id => {
+    const previewLines = sortedIds.map((id) => {
       const name = nameMap.get(id) || `Student #${id}`;
-      const sibNames = futureSiblings.get(id)?.map(sid => nameMap.get(sid) || `Student #${sid}`) ?? [];
+      const sibNames = futureSiblings.get(id)?.map((sid) => nameMap.get(sid) || `Student #${sid}`) ?? [];
       return `  ${name} → ${sibNames.join(', ')}`;
     });
     const mergedPreview = previewLines.join('\n');
 
-    const existingNames = [...currentStudentSiblings.map(s => s.fullName)];
+    const existingNames = [...currentStudentSiblings.map((s) => s.fullName)];
 
-    return new Promise<boolean>(resolve => {
+    return new Promise<boolean>((resolve) => {
       setSiblingConfirm({
         scenario: currentHas && anySelectedHas ? 2 : 1,
         existingNames,
@@ -1025,25 +1188,27 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
   const doSave = async () => {
     setLoading(true);
     try {
-      const imageUrl = selectedImageFile
-        ? undefined
-        : form.image_url;
-      const parentGuardianMode = form.father_is_guardian === 'Yes' ? 'father' : form.mother_is_guardian === 'Yes' ? 'mother' : null;
-      const guardianFirstName = parentGuardianMode === 'father'
-        ? form.father_first
-        : parentGuardianMode === 'mother'
-          ? form.mother_first
-          : form.guardian_first;
-      const guardianLastName = parentGuardianMode === 'father'
-        ? form.father_last
-        : parentGuardianMode === 'mother'
-          ? form.mother_last
-          : form.guardian_last;
-      const guardianOccupation = parentGuardianMode === 'father'
-        ? form.father_occupation
-        : parentGuardianMode === 'mother'
-          ? form.mother_occupation
-          : form.occ;
+      const imageUrl = selectedImageFile ? undefined : form.image_url;
+      const parentGuardianMode =
+        form.father_is_guardian === 'Yes' ? 'father' : form.mother_is_guardian === 'Yes' ? 'mother' : null;
+      const guardianFirstName =
+        parentGuardianMode === 'father'
+          ? form.father_first
+          : parentGuardianMode === 'mother'
+            ? form.mother_first
+            : form.guardian_first;
+      const guardianLastName =
+        parentGuardianMode === 'father'
+          ? form.father_last
+          : parentGuardianMode === 'mother'
+            ? form.mother_last
+            : form.guardian_last;
+      const guardianOccupation =
+        parentGuardianMode === 'father'
+          ? form.father_occupation
+          : parentGuardianMode === 'mother'
+            ? form.mother_occupation
+            : form.occ;
       const payload: StudentRequestPayload = {
         firstName: form.first_name,
         lastName: form.last_name,
@@ -1063,7 +1228,7 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
         imageUrl: imageUrl || null,
         createdBy: user?.user_id || 1,
         hasSibling: form.has_sibling === 'Yes',
-        siblingIds: siblingsList.length > 0 ? siblingsList.map(s => s.studentId).join(',') : null,
+        siblingIds: siblingsList.length > 0 ? siblingsList.map((s) => s.studentId).join(',') : null,
         fatherName: [form.father_first, form.father_last].filter(Boolean).join(' '),
         fatherOccupation: form.father_occupation || null,
         fatherStatus: form.father_status || null,
@@ -1145,7 +1310,7 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
 
     setSubmitAttempted(true);
     if (activeStep === 'guardian') setGuardianSubmitAttempted(true);
-    const isValid = validateAndApply(steps.map(step => step.key));
+    const isValid = validateAndApply(steps.map((step) => step.key));
     if (!isValid) {
       return;
     }
@@ -1160,7 +1325,7 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
       return;
     }
 
-    const siblingIds = siblingsList.map(s => s.studentId);
+    const siblingIds = siblingsList.map((s) => s.studentId);
     const confirmed = await checkSiblingConfirmation(siblingIds);
     if (!confirmed) return;
 
@@ -1177,15 +1342,16 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
   const currentCourses = useMemo(() => courses, [courses]);
   const currentRelationships = useMemo(() => relationships, [relationships]);
   const currentStates = useMemo(() => states, [states]);
-  const aadhaarMessage = form.aadhaar_number && form.aadhaar_number.length !== 12
-    ? 'Aadhaar number must be exactly 12 digits.'
-    : aadhaarStatus || (aadhaarValidating ? 'Checking Aadhaar...' : '');
+  const aadhaarMessage =
+    form.aadhaar_number && form.aadhaar_number.length !== 12
+      ? 'Aadhaar number must be exactly 12 digits.'
+      : aadhaarStatus || (aadhaarValidating ? 'Checking Aadhaar...' : '');
   const goBack = () => setActiveStep(steps[Math.max(0, activeStepIndex - 1)].key);
   const buildValidationErrors = (stepKeys: StudentFormStep[], formState: StudentFormState = form) => {
-    const requiredFields = stepKeys.flatMap(step => stepRequiredFields[step]);
+    const requiredFields = stepKeys.flatMap((step) => stepRequiredFields[step]);
     const nextErrors: StudentFormErrors = {};
 
-    requiredFields.forEach(field => {
+    requiredFields.forEach((field) => {
       const value = formState[field];
       if (value === undefined || value === null || String(value).trim() === '') {
         nextErrors[field] = `${requiredFieldLabels[field] ?? field} is required`;
@@ -1245,53 +1411,66 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
     return nextErrors;
   };
   const getFieldsToValidate = (stepKeys: StudentFormStep[], formState: StudentFormState = form) => {
-    const fieldsToValidate = stepKeys.flatMap(step => stepRequiredFields[step]);
+    const fieldsToValidate = stepKeys.flatMap((step) => stepRequiredFields[step]);
     if (stepKeys.includes('personal')) {
       fieldsToValidate.push('email', 'aadhaar_number', 'dob');
       if (formState.has_sibling === 'Yes' && siblingsList.length === 0) fieldsToValidate.push('sibling_aadhaar');
     }
-    if (stepKeys.includes('guardian') && formState.has_sibling === 'Yes' && siblingsList.length === 0) fieldsToValidate.push('sibling_aadhaar');
+    if (stepKeys.includes('guardian') && formState.has_sibling === 'Yes' && siblingsList.length === 0)
+      fieldsToValidate.push('sibling_aadhaar');
     return fieldsToValidate;
   };
   const clearGuardianDisplayState = () => {
-    setErrors(current => {
+    setErrors((current) => {
       const next = { ...current };
-      ([
-        'father_first',
-        'father_last',
-        'father_occupation',
-        'father_status',
-        'mother_first',
-        'mother_last',
-        'mother_occupation',
-        'mother_status',
-        'guardian_first',
-        'guardian_last',
-        'relation',
-        'phone',
-        'occ',
-        'addr',
-      ] as (keyof StudentFormState)[]).forEach(field => {
+      (
+        [
+          'father_first',
+          'father_last',
+          'father_occupation',
+          'father_status',
+          'mother_first',
+          'mother_last',
+          'mother_occupation',
+          'mother_status',
+          'guardian_first',
+          'guardian_last',
+          'relation',
+          'phone',
+          'occ',
+          'addr',
+        ] as (keyof StudentFormState)[]
+      ).forEach((field) => {
         if (!touchedFields.has(field)) delete next[field];
       });
       return next;
     });
-    setValidatedFields(current => new Set([...current].filter(field => !([
-      'father_first',
-      'father_last',
-      'father_occupation',
-      'father_status',
-      'mother_first',
-      'mother_last',
-      'mother_occupation',
-      'mother_status',
-      'guardian_first',
-      'guardian_last',
-      'relation',
-      'phone',
-      'occ',
-      'addr',
-    ] as (keyof StudentFormState)[]).includes(field))));
+    setValidatedFields(
+      (current) =>
+        new Set(
+          [...current].filter(
+            (field) =>
+              !(
+                [
+                  'father_first',
+                  'father_last',
+                  'father_occupation',
+                  'father_status',
+                  'mother_first',
+                  'mother_last',
+                  'mother_occupation',
+                  'mother_status',
+                  'guardian_first',
+                  'guardian_last',
+                  'relation',
+                  'phone',
+                  'occ',
+                  'addr',
+                ] as (keyof StudentFormState)[]
+              ).includes(field),
+          ),
+        ),
+    );
   };
   const validateAndApply = (stepKeys: StudentFormStep[]) => {
     const nextErrors = buildValidationErrors(stepKeys);
@@ -1299,7 +1478,7 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
     setErrors(nextErrors);
     setValidatedFields(new Set(fieldsToValidate));
 
-    const firstInvalid = fieldsToValidate.find(field => nextErrors[field]);
+    const firstInvalid = fieldsToValidate.find((field) => nextErrors[field]);
     if (firstInvalid) {
       const targetStep = fieldStepMap[firstInvalid] ?? activeStep;
       pendingFocusField.current = firstInvalid;
@@ -1340,27 +1519,38 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
     return options.find(([optionValue]) => String(optionValue) === String(value))?.[1] || value || '-';
   };
   const fullName = [form.first_name, form.last_name].filter(Boolean).join(' ') || studentSnapshot?.full_name || '-';
-  const guardianName = [form.guardian_first, form.guardian_last].filter(Boolean).join(' ') || studentSnapshot?.guardian_full_name || '-';
+  const guardianName =
+    [form.guardian_first, form.guardian_last].filter(Boolean).join(' ') || studentSnapshot?.guardian_full_name || '-';
   const profileStudentId = String(effectiveStudentId ?? studentSnapshot?.student_id ?? '-');
-  const profileInitials = fullName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(part => part.charAt(0).toUpperCase())
-    .join('') || 'ST';
+  const profileInitials =
+    fullName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('') || 'ST';
   const profileImageUrl = form.image_url || studentSnapshot?.image_url || '';
   const showProfileImage = Boolean(profileImageUrl && !profileImageFailed);
   useEffect(() => {
     setProfileImageFailed(false);
     setProfileImagePreviewOpen(false);
   }, [profileImageUrl]);
-  const address = form.addr || [
-    optionLabel(form.vil_id, villages),
-    optionLabel(form.mndl_id, mandals),
-    optionLabel(form.dist_id, districts),
-    optionLabel(form.st_id, states),
-  ].filter(value => value && value !== '-').join(', ');
-  const schoolName = schools.find(([value]) => value === form.sch_id)?.[1] || profileSchoolName || studentSnapshot?.sch_name || form.sch_id || '-';
+  const address =
+    form.addr ||
+    [
+      optionLabel(form.vil_id, villages),
+      optionLabel(form.mndl_id, mandals),
+      optionLabel(form.dist_id, districts),
+      optionLabel(form.st_id, states),
+    ]
+      .filter((value) => value && value !== '-')
+      .join(', ');
+  const schoolName =
+    schools.find(([value]) => value === form.sch_id)?.[1] ||
+    profileSchoolName ||
+    studentSnapshot?.sch_name ||
+    form.sch_id ||
+    '-';
   const formatProfileDate = (value: string) => {
     if (!value) return '-';
     const date = new Date(`${value}T00:00:00`);
@@ -1373,36 +1563,37 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
   };
 
   return (
-    <form ref={formRef} className={`studentWizardForm${embedded ? ' isEmbedded' : ''}${isView ? ' isViewMode' : ''}`} onSubmit={submit} noValidate>
+    <form ref={formRef} className={`ui-form${embedded ? ' isEmbedded' : ''}`} onSubmit={submit} noValidate>
       {isView ? (
-        <section className="studentProfileViewCard" aria-label="Student profile">
-          <div className="studentProfileViewHeader">
-            <h2><ProfileViewIcon /> View Student</h2>
-            <button type="button" className="studentWizardClose studentProfileViewClose" onClick={cancel} aria-label="Close">
-              <HiOutlineXMark/>
-            </button>
-          </div>
-          <div className="studentProfileViewBanner">
+        <section className="ui-formBody" aria-label="Student profile">
+          <div className="ui-profileHead">
             {showProfileImage ? (
               <button
                 type="button"
-                className="studentProfileViewAvatar studentProfileViewAvatarButton"
+                className="ui-photoPreview"
+                style={{ cursor: 'zoom-in', padding: 0 }}
                 onClick={() => setProfileImagePreviewOpen(true)}
                 aria-label="View student photo"
               >
                 <img src={profileImageUrl} alt="" onError={() => setProfileImageFailed(true)} />
               </button>
             ) : (
-              <div className="studentProfileViewAvatar" aria-hidden="true">
+              <div
+                className="ui-photoPreview"
+                aria-hidden="true"
+                style={{ fontSize: 22, fontWeight: 700, color: 'var(--ui-brand)' }}
+              >
                 {profileInitials}
               </div>
             )}
-            <div className="studentProfileViewBannerText">
-              <div className="studentProfileViewBannerName">{fullName}</div>
-              <div className="studentProfileViewBannerMeta">Student ID: {profileStudentId} | {schoolName}</div>
+            <div>
+              <strong>{fullName}</strong>
+              <span>
+                Student #{profileStudentId} · {schoolName}
+              </span>
             </div>
           </div>
-          <div className="studentProfileViewGrid">
+          <dl className="ui-detailGrid">
             <ProfileViewItem label="Full Name" value={fullName} />
             <ProfileViewItem label="Date of Birth" value={formatProfileDate(form.dob)} />
             <ProfileViewItem label="Gender" value={optionLabel(form.gender, GENDER_OPTIONS)} badge />
@@ -1412,16 +1603,19 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
             <ProfileViewItem label="Religion" value={optionLabel(form.religion, RELIGION_OPTIONS)} />
             <ProfileViewItem label="Caste" value={optionLabel(form.caste, currentCastes)} />
             <ProfileViewItem label="Blood Group" value={form.blood_group || '-'} />
-            <ProfileViewItem label="Orphan / Single Parent" value={optionLabel(form.orphan_status, ORPHAN_STATUS_OPTIONS)} />
+            <ProfileViewItem
+              label="Orphan / Single Parent"
+              value={optionLabel(form.orphan_status, ORPHAN_STATUS_OPTIONS)}
+            />
             <ProfileViewItem label="School" value={schoolName} />
             <ProfileViewItem label="Address" value={address} wide />
             <ProfileViewItem label="Guardian" value={guardianName} />
             <ProfileViewItem label="Relation" value={optionLabel(form.relation, currentRelationships)} />
             <ProfileViewItem label="Phone" value={form.phone || '-'} />
             <ProfileViewItem label="Guardian Occupation" value={optionLabel(form.occ, occupations)} />
-            <div className="studentProfileViewItem">
-              <div className="studentProfileViewLabel">Sibling</div>
-              <div className="studentProfileViewValue">
+            <div className="isWide">
+              <dt>Siblings</dt>
+              <dd>
                 {siblings.length === 0 ? (
                   <span>No siblings</span>
                 ) : (
@@ -1429,20 +1623,33 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
                     <button
                       key={sib.studentId}
                       type="button"
-                      className="siblingLinkBtn"
+                      className="ui-textBtn"
+                      style={{ margin: 0, padding: '0 4px' }}
                       onClick={() => navigateToSibling(sib.studentId)}
                       title={`View ${sib.fullName}'s profile`}
                     >
-                      {sib.fullName}{idx < siblings.length - 1 ? ', ' : ''}
+                      {sib.fullName}
+                      {idx < siblings.length - 1 ? ', ' : ''}
                     </button>
                   ))
                 )}
-              </div>
+              </dd>
             </div>
-          </div>
+          </dl>
           {profileImagePreviewOpen ? (
-            <div className="studentImagePreviewOverlay" role="dialog" aria-modal="true" aria-label="Student photo preview" onClick={() => setProfileImagePreviewOpen(false)}>
-              <button type="button" className="studentImagePreviewClose" onClick={() => setProfileImagePreviewOpen(false)} aria-label="Close photo preview">
+            <div
+              className="studentImagePreviewOverlay"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Student photo preview"
+              onClick={() => setProfileImagePreviewOpen(false)}
+            >
+              <button
+                type="button"
+                className="studentImagePreviewClose"
+                onClick={() => setProfileImagePreviewOpen(false)}
+                aria-label="Close photo preview"
+              >
                 <HiOutlineXMark />
               </button>
               <div className="studentImagePreviewFrame" onClick={(event) => event.stopPropagation()}>
@@ -1453,99 +1660,128 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
         </section>
       ) : (
         <>
-          <div className="studentWizardHeader">
-            <div className="studentWizardHeaderTop">
-              <div className="studentWizardHeaderLeft">
-                <div className="studentWizardEyebrow">{eyebrow}</div>
-                <h2>{title} Student</h2>
-              </div>
-              <button type="button" className="studentWizardClose" onClick={cancel} aria-label="Close">
-                <HiOutlineXMark/>
-              </button>
-            </div>
-            <div className="studentStepIndicator" aria-label="Student form steps">
-              {steps.map((step, index) => (
-                <button
-                  type="button"
-                  key={step.key}
-                  className={`studentStepPill${activeStep === step.key ? ' isActive' : ''}${index < activeStepIndex ? ' isComplete' : ''}`}
-                  onClick={() => goToStep(index)}
-                  disabled={!isView && index > activeStepIndex + 1}
-                >
-                  <span>{index + 1}</span>{step.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <StudentProfileSections
-            key={activeStep}
-            mode={isEdit ? 'edit' : 'create'}
-            form={form}
-            set={setField}
-            touch={touchField}
-            chooseImage={chooseImage}
-            clearImage={() => setSelectedImageFile(null)}
-            siblingsList={siblingsList}
-            siblingChecked={siblingChecked}
-            searchSibling={searchSibling}
-            removeSibling={removeSibling}
-            academicYears={academicYears}
-            courses={currentCourses}
-            schools={schools}
-            states={currentStates}
-            districts={districts}
-            mandals={mandals}
-            villages={villages}
-            relationships={currentRelationships}
-            castes={currentCastes}
-            classes={currentClasses}
-            admissionTypes={admissionTypes}
-            academicStatuses={academicStatuses}
-            aadhaarStatus={aadhaarMessage}
-            errors={errors}
-            validatedFields={validatedFields}
-            touchedFields={touchedFields}
-            submitAttempted={submitAttempted}
-            guardianSubmitAttempted={guardianSubmitAttempted}
-            loading={metaLoading || editLoading}
-            activeStep={activeStep}
-          />
-          <div className="studentWizardActions" aria-label="Form actions">
-            {activeStep === 'guardian' ? (
-              <PrimaryButton type="button" onClick={submitFinalStep} loading={loading || metaLoading || editLoading} className="btn btnGreen">{isEdit ? 'Save Changes' : 'Register Student'}</PrimaryButton>
-            ) : (
-              <PrimaryButton type="button" className="btnGreen" onClick={goNext} disabled={metaLoading || editLoading}>Next</PrimaryButton>
-            )}
-            {activeStep === 'personal' ? (
-              <SecondaryButton type="button" className="btnRed" onClick={cancel}>Cancel</SecondaryButton>
-            ) : (
-              <SecondaryButton type="button" className="btnRed" onClick={goBack}>Back</SecondaryButton>
-            )}
-          </div>
+          <FormShell
+            title={`${title} student`}
+            subtitle={
+              isEdit
+                ? 'Update the student’s details. Changes are saved when you finish the last step.'
+                : 'Fields marked * are required. You can move between steps at any time.'
+            }
+            onClose={cancel}
+            stepper={
+              <Stepper
+                steps={steps.map((step) => ({ key: step.key, label: step.label }))}
+                activeIndex={activeStepIndex}
+                onStepClick={goToStep}
+                isDisabled={(index) => !isView && index > activeStepIndex + 1}
+              />
+            }
+            footer={
+              <>
+                {activeStep === 'personal' ? (
+                  <Button variant="ghost" type="button" onClick={cancel} className="ui-spacer">
+                    Cancel
+                  </Button>
+                ) : (
+                  <Button variant="secondary" type="button" onClick={goBack} className="ui-spacer">
+                    <FiArrowLeft /> Back
+                  </Button>
+                )}
+                {activeStep === 'guardian' ? (
+                  <Button type="button" onClick={submitFinalStep} loading={loading || metaLoading || editLoading}>
+                    <FiCheck /> {isEdit ? 'Save changes' : 'Register student'}
+                  </Button>
+                ) : (
+                  <Button type="button" onClick={goNext} disabled={metaLoading || editLoading}>
+                    Next <FiArrowRight />
+                  </Button>
+                )}
+              </>
+            }
+          >
+            <StudentProfileSections
+              key={activeStep}
+              mode={isEdit ? 'edit' : 'create'}
+              form={form}
+              set={setField}
+              touch={touchField}
+              chooseImage={chooseImage}
+              clearImage={() => setSelectedImageFile(null)}
+              siblingsList={siblingsList}
+              siblingChecked={siblingChecked}
+              searchSibling={searchSibling}
+              removeSibling={removeSibling}
+              academicYears={academicYears}
+              courses={currentCourses}
+              schools={schools}
+              states={currentStates}
+              districts={districts}
+              mandals={mandals}
+              villages={villages}
+              relationships={currentRelationships}
+              castes={currentCastes}
+              classes={currentClasses}
+              admissionTypes={admissionTypes}
+              academicStatuses={academicStatuses}
+              aadhaarStatus={aadhaarMessage}
+              errors={errors}
+              validatedFields={validatedFields}
+              touchedFields={touchedFields}
+              submitAttempted={submitAttempted}
+              guardianSubmitAttempted={guardianSubmitAttempted}
+              loading={metaLoading || editLoading}
+              activeStep={activeStep}
+            />
+          </FormShell>
         </>
       )}
       {siblingConfirm && (
-        <div className="studentImagePreviewOverlay" role="dialog" aria-modal="true" aria-label="Confirm sibling changes" onClick={() => {
-          siblingConfirm.resolve(false);
-          setSiblingConfirm(null);
-        }}>
-          <div className="studentImagePreviewFrame siblingConfirmModal" onClick={(event) => event.stopPropagation()}>
-            <div className="siblingConfirmHeader">
-              <span className="siblingConfirmIcon">&#9888;</span>
-              <span>Confirm Sibling Changes</span>
+        <div
+          className="ui-modalOverlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm sibling changes"
+          onClick={() => {
+            siblingConfirm.resolve(false);
+            setSiblingConfirm(null);
+          }}
+        >
+          <div className="ui-modal" style={{ maxWidth: 520 }} onClick={(event) => event.stopPropagation()}>
+            <div className="ui-modalHead">
+              <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <FiAlertTriangle style={{ color: 'var(--ui-amber)' }} /> Update sibling group?
+              </h2>
             </div>
-            <div className="siblingConfirmBody">
+            <div className="ui-modalBody">
               {siblingConfirm.scenario === 2 ? (
-                <p>Both students already belong to different sibling groups. Continuing will merge the sibling groups into:</p>
+                <p>
+                  Both students already belong to different sibling groups. Continuing will merge the sibling groups
+                  into:
+                </p>
               ) : (
-                <p>This student already has sibling(s): <strong>{siblingConfirm.existingNames.join(', ')}</strong>. Adding more siblings will update the sibling group as shown below.</p>
+                <p>
+                  This student already has sibling(s): <strong>{siblingConfirm.existingNames.join(', ')}</strong>.
+                  Adding more siblings will update the sibling group as shown below.
+                </p>
               )}
-              <pre className="siblingConfirmPreview">{siblingConfirm.mergedPreview}</pre>
+              <pre
+                style={{
+                  margin: 0,
+                  padding: 12,
+                  borderRadius: 'var(--ui-radius)',
+                  background: 'var(--ui-subtle)',
+                  fontFamily: 'inherit',
+                  fontSize: 13,
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {siblingConfirm.mergedPreview}
+              </pre>
             </div>
-            <div className="siblingConfirmActions">
+            <div className="ui-modalFooter">
               <button
                 type="button"
-                className="btn btnRed"
+                className="ui-btn ui-btn--secondary"
                 onClick={() => {
                   siblingConfirm.resolve(false);
                   setSiblingConfirm(null);
@@ -1555,7 +1791,7 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
               </button>
               <button
                 type="button"
-                className="btn btnGreen"
+                className="ui-btn ui-btn--primary"
                 onClick={() => {
                   siblingConfirm.resolve(true);
                   setSiblingConfirm(null);
@@ -1571,27 +1807,28 @@ export default function StudentFormPage({ embedded = false, mode, studentId, stu
   );
 }
 
-function ProfileViewItem({ label, value, badge = false, wide = false }: { label: string; value: string; badge?: boolean; wide?: boolean }) {
-  const displayValue = value || '-';
+function ProfileViewItem({
+  label,
+  value,
+  badge = false,
+  wide = false,
+}: {
+  label: string;
+  value: string;
+  badge?: boolean;
+  wide?: boolean;
+}) {
+  const displayValue = value || '—';
   return (
-    <div className={`studentProfileViewItem${wide ? ' isWide' : ''}`}>
-      <div className="studentProfileViewLabel">{label}</div>
-      {badge && displayValue !== '-' ? (
-        <div className="studentProfileViewValue">
-          <span className="sdGenderBadge">{displayValue}</span>
-        </div>
-      ) : (
-        <div className="studentProfileViewValue">{displayValue}</div>
-      )}
+    <div className={wide ? 'isWide' : undefined}>
+      <dt>{label}</dt>
+      <dd>
+        {badge && value ? (
+          <Tag tone={/female/i.test(value) ? 'pink' : /male/i.test(value) ? 'blue' : 'gray'}>{value}</Tag>
+        ) : (
+          displayValue
+        )}
+      </dd>
     </div>
-  );
-}
-
-function ProfileViewIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <path d="M12 12a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M5.5 19.2a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
   );
 }

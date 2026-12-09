@@ -1,23 +1,26 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from 'react';
+import { createAdmin, deactivateAdmin, getAdminCount, getAdmins, updateAdmin } from '../../api/userApi';
+import Avatar from '../../components/common/Avatar';
+import Button from '../../components/common/Button';
+import ConfirmModal from '../../components/common/ConfirmModal';
+import DataTable from '../../components/common/DataTable';
+import Modal from '../../components/common/Modal';
+import { FormField, SelectMenu, toSelectOptions } from '../../components/form';
 import {
-  createAdmin,
-  deactivateAdmin,
-  getAdminCount,
-  getAdmins,
-  updateAdmin,
-} from "../../api/userApi";
-import Button from "../../components/common/Button";
-import ConfirmModal from "../../components/common/ConfirmModal";
-import DataTable from "../../components/common/DataTable";
-import Modal from "../../components/common/Modal";
-import PageHeader from "../../components/common/PageHeader";
-import { useAuth } from "../../context/AuthContext";
-import { useToast } from "../../hooks/useToast";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
-import type { User } from "../../types";
-import { SponsorSelect } from "../Sponsors/SponsorFormPage";
-import { FiEdit2, FiPlus, FiTrash2, FiUsers } from "react-icons/fi";
-import "../../styles/AdminsPage.css";
+  Alert,
+  CellMain,
+  IconButton,
+  Page,
+  PageHeader,
+  RecordsHeader,
+  StatCard,
+  StatGrid,
+  Tag,
+} from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../hooks/useToast';
+import type { User } from '../../types';
+import { FiEdit2, FiEye, FiEyeOff, FiPlus, FiRefreshCw, FiShield, FiTrash2, FiUser, FiUsers } from 'react-icons/fi';
 
 export default function AdminsPage() {
   const [admins, setAdmins] = useState<User[]>([]);
@@ -27,28 +30,41 @@ export default function AdminsPage() {
   const [revoke, setRevoke] = useState<User | null>(null);
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState('');
   const [form, setForm] = useState({
-    email_id: "",
-    password: "",
-    role: "Admin" as User["role"],
+    email_id: '',
+    password: '',
+    role: 'Admin' as User['role'],
   });
   const { user } = useAuth();
   const { toast } = useToast();
 
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
   const load = async () => {
-    const [adminList, count] = await Promise.all([getAdmins(), getAdminCount()]);
-    setAdmins(adminList);
-    setAdminCount(count);
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [adminList, count] = await Promise.all([getAdmins(), getAdminCount()]);
+      setAdmins(Array.isArray(adminList) ? adminList : []);
+      setAdminCount(Number(count) || 0);
+    } catch {
+      setLoadError("We couldn't load the user list. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   const startAdd = () => {
     setEditing(null);
-    setForm({ email_id: "", password: "", role: "Admin" });
+    setForm({ email_id: '', password: '', role: 'Admin' });
     setShowPassword(false);
-    setFormError("");
+    setFormError('');
     setOpen(true);
   };
 
@@ -56,26 +72,38 @@ export default function AdminsPage() {
     setEditing(u);
     setForm({
       email_id: u.email_id,
-      password: "",
+      password: '',
       role: u.role,
     });
     setShowPassword(false);
-    setFormError("");
+    setFormError('');
     setOpen(true);
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setFormError("");
+    setFormError('');
 
-    if (!form.email_id.trim()) { setFormError("Email is required."); return; }
-    if (!form.password.trim() && !editing) { setFormError("Password is required."); return; }
-    if (!form.role) { setFormError("Role is required."); return; }
+    if (!form.email_id.trim()) {
+      setFormError('Email is required.');
+      return;
+    }
+    if (!form.password.trim() && !editing) {
+      setFormError('Password is required.');
+      return;
+    }
+    if (!form.role) {
+      setFormError('Role is required.');
+      return;
+    }
 
     const duplicate = admins.find(
-      (a) => a.email_id.toLowerCase() === form.email_id.toLowerCase() && a.user_id !== editing?.user_id
+      (a) => a.email_id.toLowerCase() === form.email_id.toLowerCase() && a.user_id !== editing?.user_id,
     );
-    if (duplicate) { setFormError("An admin with this email already exists."); return; }
+    if (duplicate) {
+      setFormError('An admin with this email already exists.');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -84,155 +112,188 @@ export default function AdminsPage() {
           email_id: form.email_id,
           password: form.password || undefined,
           role: form.role,
-          created_by: user?.email_id || "admin",
+          created_by: user?.email_id || 'admin',
         });
-        toast("Access updated.", "success");
+        toast('Access updated.', 'success');
       } else {
         await createAdmin({
           email_id: form.email_id,
           password: form.password,
           role: form.role,
-          created_by: user?.email_id || "admin",
+          created_by: user?.email_id || 'admin',
         });
-        toast("Access granted.", "success");
+        toast('Access granted.', 'success');
       }
       setOpen(false);
       load();
     } catch (err: any) {
-      const msg = err?.response?.data?.error || err?.message || "Operation failed.";
+      const msg = err?.response?.data?.error || err?.message || 'Operation failed.';
       setFormError(msg);
-      toast(msg, "error");
+      toast(msg, 'error');
     } finally {
       setSaving(false);
     }
   };
 
+  const formatDate = (value?: string) => {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime())
+      ? date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+      : '—';
+  };
+
+  const volunteerCount = admins.filter((a) => a.role === 'Volunteer').length;
+
   const rows = admins.map((a) => [
-    a.email_id,
-    <span className="orphanStatusBadge semi">{a.role}</span>,
-    new Date(a.created_at).toLocaleDateString(),
-    <div className="actions student-actions" style={{ justifyContent: "center" }}>
-      <Button
-        size="sm"
-        variant="outline"
-        className="iconBtn editActionButton"
-        onClick={() => startEdit(a)}
-        title="Edit Admin"
-        aria-label={`Edit ${a.email_id}`}
-      >
-        <FiEdit2 size={18} />
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        className="iconBtn deleteActionButton"
-        onClick={() => setRevoke(a)}
-        title="Delete Admin"
-        aria-label={`Delete ${a.email_id}`}
-      >
-        <FiTrash2 size={18} />
-      </Button>
+    <CellMain
+      avatar={<Avatar name={a.email_id} size="sm" />}
+      title={a.email_id}
+      sub={a.email_id === user?.email_id ? 'You' : undefined}
+    />,
+    <Tag tone={a.role === 'Admin' ? 'green' : 'blue'}>{a.role}</Tag>,
+    formatDate(a.created_at),
+    <div className="ui-rowActions">
+      <IconButton label={`Edit ${a.email_id}`} onClick={() => startEdit(a)}>
+        <FiEdit2 />
+      </IconButton>
+      <IconButton label={`Revoke access for ${a.email_id}`} tone="danger" onClick={() => setRevoke(a)}>
+        <FiTrash2 />
+      </IconButton>
     </div>,
   ]);
 
   return (
-    <div className="admin-access-page student-list-page">
+    <Page>
       <PageHeader
-        title="Admin Access"
-        subtitle="Manage system users and permissions"
-        actions={<Button className="btnGreen" onClick={startAdd}>
-            <FiPlus size={18} />
-            Add Admin</Button>}
+        title="Admin access"
+        subtitle="Who can sign in to SaHo, and what they can do."
+        actions={
+          <Button onClick={startAdd}>
+            <FiPlus /> Add user
+          </Button>
+        }
       />
-      <div className="student-stats-grid sponsor-stats-grid">
-        <div className="reminderRecordCard total">
-          <div className="stat-card-content">
-            <div className="stat-card-label">Total Admins</div>
-            <div className="stat-card-value">{adminCount}</div>
-            <div className="stat-card-note">Users with admin privileges</div>
-          </div>
-          <div className="stat-card-icon">
-            <FiUsers />
-          </div>
-        </div>
-      </div>
-      <DataTable
-        columns={[
-          { key: "e", label: "Email" },
-          { key: "r", label: "Role" },
-          { key: "a", label: "Created On" },
-          { key: "x", label: "Actions" },
-        ]}
-        rows={rows}
-        rowClassName="studentTableRow"
-      />
+
+      <StatGrid label="Access summary">
+        <StatCard
+          icon={<FiUsers />}
+          label="Total users"
+          loading={loading}
+          value={adminCount}
+          note="With access to SaHo"
+        />
+        <StatCard
+          icon={<FiShield />}
+          label="Admins"
+          loading={loading}
+          value={admins.length - volunteerCount}
+          note="Full access"
+        />
+        <StatCard
+          icon={<FiUser />}
+          tone="earth"
+          label="Volunteers"
+          loading={loading}
+          value={volunteerCount}
+          note="Limited access"
+        />
+      </StatGrid>
+
+      {loadError ? (
+        <Alert
+          action={
+            <Button size="sm" variant="secondary" onClick={load}>
+              <FiRefreshCw /> Retry
+            </Button>
+          }
+        >
+          {loadError}
+        </Alert>
+      ) : null}
+
+      <section className="ui-card">
+        <RecordsHeader title="Users" count={admins.length} />
+        <DataTable
+          columns={[
+            { key: 'e', label: 'User' },
+            { key: 'r', label: 'Role' },
+            { key: 'a', label: 'Added on' },
+            { key: 'x', label: <span className="ui-srOnly">Actions</span>, align: 'right' },
+          ]}
+          rows={rows}
+          loading={loading}
+          emptyText="No users yet."
+          emptyAction={
+            <Button size="sm" onClick={startAdd}>
+              <FiPlus /> Add user
+            </Button>
+          }
+        />
+      </section>
+
       <Modal
         open={open}
         onClose={() => !saving && setOpen(false)}
-        title={editing ? "Edit Admin" : "Grant Access"}
-        width={760}
+        title={editing ? 'Edit user' : 'Add user'}
+        width={520}
         footer={
           <>
-            <Button className="btnRed" variant="outline" onClick={() => setOpen(false)} disabled={saving}>
+            <Button variant="secondary" onClick={() => setOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button
-              className="btnGreen"
-              disabled={saving}
-              onClick={() =>
-                document.getElementById("admin-form-submit")?.click()
-              }
-            >
-              {saving ? "Saving..." : editing ? "Save Changes" : "Grant Access"}
+            <Button type="submit" form="admin-form" loading={saving}>
+              {editing ? 'Save changes' : 'Grant access'}
             </Button>
           </>
         }
       >
-        <form id="admin-form" className="adminModalForm studentWizardForm" onSubmit={submit}>
-          <div className="formGrid adminFormGrid student-form-grid">
-            <div className="field formField has-default">
+        <form id="admin-form" className="ui-formStack" onSubmit={submit} noValidate>
+          {formError ? <Alert>{formError}</Alert> : null}
+          <FormField inputId="admin-email" label="Email *">
+            <input
+              id="admin-email"
+              className="ui-input"
+              type="email"
+              autoComplete="off"
+              value={form.email_id}
+              onChange={(e) => setForm({ ...form, email_id: e.target.value })}
+              placeholder="name@example.com"
+            />
+          </FormField>
+          <FormField
+            inputId="admin-password"
+            label={editing ? 'New password' : 'Password *'}
+            hint={editing ? 'Leave blank to keep the current password.' : undefined}
+          >
+            <div className="ui-inputGroup">
               <input
-                required
-                className="input"
-                type="email"
-                value={form.email_id}
-                onChange={(e) => setForm({ ...form, email_id: e.target.value })}
-                placeholder="Email"
+                id="admin-password"
+                className="ui-input"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder={editing ? 'Unchanged' : 'Create a password'}
               />
+              <button
+                type="button"
+                className="ui-inputAddon"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? <FiEyeOff /> : <FiEye />}
+              </button>
             </div>
-            <div className="field formField has-default">
-              <div className="passwordField">
-                <input
-                  required={!editing}
-                  className="input passwordInput"
-                  type={showPassword ? "text" : "password"}
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Password"
-                />
-                {form.password && (
-                  <button
-                    type="button"
-                    className="passwordToggle"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    onClick={() => setShowPassword((prev) => !prev)}
-                  >
-                    {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
-                  </button>
-                )}
-              </div>
-            </div>
-              <SponsorSelect
-                fieldKey={"role" as any}
-                label="Role *"
-                placeholder="Role"
-                value={form.role}
-                onChange={(v) => setForm({ ...form, role: v as User["role"] })}
-                options={["Admin", "Volunteer"]}
-              />
-          </div>
-          {formError && <div className="adminFormError">{formError}</div>}
-          <button id="admin-form-submit" hidden type="submit" />
+          </FormField>
+          <FormField inputId="admin-role" label="Role *">
+            <SelectMenu
+              inputId="admin-role"
+              value={form.role}
+              options={toSelectOptions(['Admin', 'Volunteer'])}
+              onChange={(v) => setForm({ ...form, role: v as User['role'] })}
+              placeholder="Select role"
+            />
+          </FormField>
         </form>
       </Modal>
       <ConfirmModal
@@ -241,15 +302,15 @@ export default function AdminsPage() {
         onConfirm={async () => {
           if (revoke) {
             await deactivateAdmin(revoke.user_id);
-            toast("Access revoked.", "success");
+            toast('Access revoked.', 'success');
             setRevoke(null);
             load();
           }
         }}
-        title="Revoke Access"
-        message={`Revoke access for ${revoke?.email_id}?`}
-        confirmLabel="Yes, Revoke Access"
+        title="Revoke access?"
+        message={`${revoke?.email_id} will no longer be able to sign in to SaHo.`}
+        confirmLabel="Revoke access"
       />
-    </div>
+    </Page>
   );
 }
