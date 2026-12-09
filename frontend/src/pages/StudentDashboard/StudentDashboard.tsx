@@ -118,7 +118,7 @@ export default function StudentDashboard() {
 
       {/* ─── B. Quick Summary Cards ─── */}
       <div className="sdSummaryRow">
-        <div className="sdSummaryCard reminderRecordCard">
+        <div className="sdSummaryCard">
           <div className="sdSummaryIcon sdSummaryIconSponsor">
             <FiUsers />
           </div>
@@ -133,7 +133,7 @@ export default function StudentDashboard() {
           </Badge>
         </div>
 
-        <div className="sdSummaryCard reminderRecordCard">
+        <div className="sdSummaryCard">
           <div className="sdSummaryIcon sdSummaryIconEvent">
             <FiCalendar/>
           </div>
@@ -146,7 +146,7 @@ export default function StudentDashboard() {
           </Badge>
         </div>
 
-        <div className="sdSummaryCard reminderRecordCard">
+        <div className="sdSummaryCard">
           <div className="sdSummaryIcon sdSummaryIconMsg">
             <LuMessageSquare/>
           </div>

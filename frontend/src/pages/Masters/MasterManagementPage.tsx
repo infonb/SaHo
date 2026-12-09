@@ -303,7 +303,11 @@ export default function MasterManagementPage() {
       setLoading(true);
       try {
         const data = await getMasters(type, { search: query || undefined, page: nextPage, size: nextSize });
-        setItems(Array.isArray(data?.items) ? data.items : []);
+        // Master tables are always shown in S.No (id) order. The backend sorts too; this keeps the page
+        // in order even if an older backend build returns rows unsorted.
+        const list = Array.isArray(data?.items) ? [...data.items] : [];
+        list.sort((a, b) => Number(a.id) - Number(b.id));
+        setItems(list);
         setTotal(Number(data?.total) || 0);
       } catch {
         setItems([]);

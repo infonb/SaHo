@@ -31,8 +31,10 @@
   --sd-text-muted: #7a7a7a;
   --sd-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 
-  
-  padding: 24px 28px;
+  padding: 0;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -77,9 +79,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 13px 20px;
+  padding: 14px 20px;
   border-bottom: 1px solid var(--sd-border-light);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--sd-text);
 }
@@ -90,7 +92,7 @@
 }
 
 .sdCardBody {
-  padding: 16px 20px;
+  padding: 18px 20px 20px;
 }
 
 /* ─── Welcome banner ─── */
@@ -165,14 +167,15 @@
 .sdSummaryRow {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  gap: 16px;
 }
 
 .sdSummaryCard {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 18px;
   background: var(--sd-surface);
   border: 1px solid var(--sd-border);
   border-radius: 12px;
@@ -213,7 +216,7 @@
 }
 
 .sdSummaryLabel {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sd-text-muted);
   font-weight: 500;
   text-transform: uppercase;
@@ -221,7 +224,7 @@
 }
 
 .sdSummaryValue {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--sd-text);
   white-space: nowrap;
@@ -239,24 +242,20 @@
 /* ─── Profile grid ─── */
 .sdProfileGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 20px;
 }
 
 .sdProfileField {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 14px 8px 0;
-  border-bottom: 1px solid var(--sd-border-light);
-}
-
-.sdProfileField:last-child {
-  border-bottom: none;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
 }
 
 .sdFieldLabel {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--sd-text-muted);
   font-weight: 500;
   text-transform: uppercase;
@@ -264,7 +263,7 @@
 }
 
 .sdFieldValue {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--sd-text);
   word-break: break-word;
@@ -284,15 +283,19 @@
 .sdSponsorDetail {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .sdSponsorRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 0;
+  gap: 16px;
+  padding: 11px 0;
   border-bottom: 1px solid var(--sd-border-light);
+}
+
+.sdSponsorRow:first-child {
+  padding-top: 0;
 }
 
 .sdSponsorRow:last-child {
@@ -311,7 +314,7 @@
 .sdContentRow {
   display: grid;
   grid-template-columns: 3fr 2fr;
-  gap: 16px;
+  gap: 20px;
 }
 
 .sdContentMain {
@@ -448,6 +451,10 @@
     grid-template-columns: repeat(2, 1fr);
   }
 
+  .sdSummaryCard:last-child {
+    grid-column: 1 / -1;
+  }
+
   .sdGridRow {
     grid-template-columns: 1fr;
   }
@@ -463,8 +470,11 @@
 
 @media (max-width: 640px) {
   .studentDashboard {
-    padding: 16px;
-    gap: 14px;
+    gap: 16px;
+  }
+
+  .sdSummaryRow {
+    gap: 12px;
   }
 
   .sdSummaryRow {

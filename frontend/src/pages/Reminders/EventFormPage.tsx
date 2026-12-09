@@ -864,9 +864,15 @@ export default function EventFormPage({
   const statusTone = /cancel/i.test(form.status) ? 'red' : /active/i.test(form.status) ? 'green' : 'gray';
 
   if (isView) {
+    const orEmpty = (value: string) =>
+      value && value !== '-' ? value : <span className="ui-detailEmpty">Not specified</span>;
     const details = (
-      <section className="ui-formSection" aria-label="Event details" aria-busy={metaLoading || loading}>
-        <div className="ui-profileHead">
+      <section
+        className={embedded ? 'ui-profileView' : 'ui-formSection'}
+        aria-label="Event details"
+        aria-busy={metaLoading || loading}
+      >
+        <div className="ui-profileHead isCompact">
           <div className={`ui-photoPreview${form.bannerImage ? ' isWide' : ''}`} aria-hidden="true">
             {form.bannerImage ? (
               <img src={form.bannerImage} alt="" />
@@ -874,21 +880,20 @@ export default function EventFormPage({
               <span className="ui-photoInitials">{eventInitials}</span>
             )}
           </div>
-          <div>
+          <div className="ui-profileHeadText">
             <strong>{form.title || 'Untitled event'}</strong>
-            <span>{[formatDateTime(form.eventDate), form.venue].filter(Boolean).join(' · ') || '—'}</span>
+            {form.status ? <Tag tone={statusTone}>{form.status}</Tag> : null}
           </div>
         </div>
         <dl className="ui-detailGrid">
-          <Detail label="Date">{formatDateTime(form.eventDate) || '—'}</Detail>
-          <Detail label="Venue">{form.venue || '—'}</Detail>
-          <Detail label="Status">{form.status ? <Tag tone={statusTone}>{form.status}</Tag> : '—'}</Detail>
-          <Detail label="Classes">{viewClasses}</Detail>
-          <Detail label="Description" wide>
-            <span style={{ whiteSpace: 'pre-wrap' }}>{form.description || '—'}</span>
-          </Detail>
+          <Detail label="Date">{orEmpty(formatDateTime(form.eventDate))}</Detail>
+          <Detail label="Venue">{orEmpty(form.venue)}</Detail>
+          <Detail label="Classes">{orEmpty(viewClasses)}</Detail>
           <Detail label="Who is invited" wide>
-            {viewLocation}
+            {orEmpty(viewLocation)}
+          </Detail>
+          <Detail label="Description" wide>
+            {form.description ? <span style={{ whiteSpace: 'pre-wrap' }}>{form.description}</span> : orEmpty('')}
           </Detail>
         </dl>
       </section>

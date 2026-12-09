@@ -23,7 +23,7 @@ export default function EventDetailModal({
   if (!eventId) return null;
 
   return (
-    <Modal open={!!eventId} onClose={onClose} title="Event details" width={980}>
+    <Modal open={!!eventId} onClose={onClose} title="Event details" width={720}>
       <EventFormPage
         embedded
         mode="view"

@@ -1844,7 +1844,7 @@ textarea.ui-input {
   color: var(--ui-ink);
 }
 
-.ui-profileHead span {
+.ui-profileHead span:not(.ui-tag):not(.ui-photoInitials) {
   font-size: 13px;
   color: var(--ui-ink-2);
 }
@@ -3671,4 +3671,53 @@ textarea.ui-input {
     min-width: 30px;
     padding: 0 6px;
   }
+}
+
+/* Read-only profile shown inside a modal: no card of its own, compact header */
+.ui-profileView {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ui-profileHead.isCompact {
+  padding: 0 0 20px;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.ui-profileHead.isCompact .ui-photoPreview {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--ui-brand-soft);
+  border-color: transparent;
+}
+
+.ui-profileHead.isCompact .ui-photoPreview.isWide {
+  width: 112px;
+  height: 64px;
+  border-radius: var(--ui-radius);
+}
+
+.ui-profileHead.isCompact .ui-photoInitials {
+  font-size: 18px;
+}
+
+.ui-profileHeadText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-profileHeadText strong {
+  overflow-wrap: anywhere;
+}
+
+.ui-detailEmpty {
+  font-weight: 400;
+  color: var(--ui-ink-4);
 }
