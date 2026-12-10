@@ -26,7 +26,6 @@ import { getDistricts, getMandals, getSchools, getStates, getVillages } from '..
 import { cancelReminder, getReminders, type ReminderDto } from '../../api/remindersApi';
 import { usePagination } from '../../hooks/usePagination';
 import { useToast } from '../../hooks/useToast';
-import EventDetailModal from './EventDetailModal';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import {
   FiCalendar,
@@ -187,7 +186,6 @@ export default function ViewEvents() {
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
   const [statusView, setStatusView] = useState<ReminderPanelFilter>('all');
-  const [selectedReminder, setSelectedReminder] = useState<ReminderDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
 
   const [states, setStates] = useState<any[]>([]);
@@ -333,7 +331,8 @@ export default function ViewEvents() {
   };
 
   const handleView = (id: number) => {
-    setSelectedReminder(reminders.find((reminder) => reminder.remId === id) ?? null);
+    const eventSnapshot = reminders.find((reminder) => reminder.remId === id) ?? null;
+    navigate(`/reminders/view/${id}`, { state: { eventSnapshot } });
   };
 
   const handleDelete = async (id: number) => {
@@ -965,12 +964,6 @@ export default function ViewEvents() {
         message="The event will be marked as cancelled and removed from the calendar."
         confirmLabel="Cancel event"
         danger
-      />
-      <EventDetailModal
-        eventId={selectedReminder?.remId ?? null}
-        eventSnapshot={selectedReminder}
-        onClose={() => setSelectedReminder(null)}
-        locationOptions={eventLocationOptions}
       />
     </Page>
   );

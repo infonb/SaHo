@@ -310,6 +310,7 @@ export default function StudentListPage() {
     { value: '3', label: 'Other' },
   ];
   const orphanOptions = [
+    { value: '1', label: 'Both Parents' },
     { value: '3', label: 'Orphan' },
     { value: '2', label: 'Single Parent' },
   ];
@@ -618,7 +619,7 @@ export default function StudentListPage() {
         {filterSelect('gender', 'Gender', pending.gender, genderOptions, (value) =>
           setPending({ ...pending, gender: value }),
         )}
-        {filterSelect('orphan', 'Orphan status', pending.orphan_status, orphanOptions, (value) =>
+        {filterSelect('orphan', 'Family status', pending.orphan_status, orphanOptions, (value) =>
           setPending({ ...pending, orphan_status: value }),
         )}
         {filterSelect('academicYear', 'Academic year', pending.academic_year_id, academicYearOptions, (value) =>

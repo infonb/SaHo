@@ -37,6 +37,7 @@ import com.saho.foundation.repository.StudentRepository;
 import com.saho.foundation.repository.UserRepository;
 import com.saho.foundation.service.iservices.StudentFamilyService;
 import com.saho.foundation.service.iservices.StudentService;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
@@ -85,6 +86,7 @@ public class StudentServiceImpl implements StudentService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final StudentMarksRepository studentMarksRepository;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional
@@ -107,6 +109,8 @@ public class StudentServiceImpl implements StudentService {
                 requestDto.getFirstName(),
                 requestDto.getLastName(),
                 normalizedEmail,
+                normalizeStudentPhone(requestDto.getStudentPhoneNumber()),
+                normalizeStudentNote(requestDto.getStudentNote()),
                 requestDto.getDob(),
                 requestDto.getGender(),
                 requestDto.getAadhaarNumber(),
@@ -462,6 +466,12 @@ public class StudentServiceImpl implements StudentService {
                 requestDto.getFirstName(),
                 requestDto.getLastName(),
                 normalizedEmail,
+                requestDto.getStudentPhoneNumber() == null
+                        ? existingStudent.getStudentPhoneNumber()
+                        : normalizeStudentPhone(requestDto.getStudentPhoneNumber()),
+                requestDto.getStudentNote() == null
+                        ? existingStudent.getStudentNote()
+                        : normalizeStudentNote(requestDto.getStudentNote()),
                 requestDto.getDob(),
                 requestDto.getGender(),
                 requestDto.getAadhaarNumber(),
@@ -476,6 +486,7 @@ public class StudentServiceImpl implements StudentService {
                 requestDto.getCreatedBy()
         );
 
+        entityManager.refresh(existingStudent);
         StudentAcademicRequestDto academicRequest = resolveAcademicRequest(requestDto, existingAcademic);
         Student updatedStudent = findStudentByAadhaar(requestDto.getAadhaarNumber());
         upsertStudentAcademic(updatedStudent.getStudentId(), existingAcademic, academicRequest, requestDto);
@@ -560,6 +571,8 @@ public class StudentServiceImpl implements StudentService {
                 .firstName(student.getFirstName())
                 .lastName(student.getLastName())
                 .emailId(student.getEmailId())
+                .studentPhoneNumber(student.getStudentPhoneNumber())
+                .studentNote(student.getStudentNote())
                 .dob(student.getDob())
                 .gender(resolveGenderLabel(student.getGender()))
                 .aadhaarNumber(student.getAadhaarNumber())
@@ -827,6 +840,14 @@ public class StudentServiceImpl implements StudentService {
     private Student findStudentByAadhaar(String aadhaarNumber) {
         return studentRepository.findByAadhaarNumberAndIsDeletedFalse(aadhaarNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found after procedure call for aadhaarNumber: " + aadhaarNumber));
+    }
+
+    private String normalizeStudentPhone(String phoneNumber) {
+        return phoneNumber == null || phoneNumber.isBlank() ? null : phoneNumber.trim();
+    }
+
+    private String normalizeStudentNote(String note) {
+        return note == null || note.isBlank() ? null : note.trim();
     }
 
     private Optional<StudentAcademic> resolveStudentAcademic(Integer studentId) {

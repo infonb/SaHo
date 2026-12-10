@@ -65,6 +65,8 @@ export interface StudentRequestPayload {
   firstName: string;
   lastName: string;
   emailId: string;
+  studentPhoneNumber?: string | null;
+  studentNote?: string | null;
   dob: string;
   gender: string;
   aadhaarNumber: string;
@@ -111,6 +113,8 @@ export interface StudentProfileResponse {
   studentId: number;
   studentName: string;
   emailId: string;
+  studentPhoneNumber?: string | null;
+  studentNote?: string | null;
   dob: string;
   gender: string;
   aadhaarNumber: string;

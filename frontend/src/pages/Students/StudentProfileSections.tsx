@@ -19,6 +19,7 @@ export interface StudentFormState {
   first_name: string;
   last_name: string;
   email: string;
+  student_phone: string;
   dob: string;
   gender: string;
   aadhaar_number: string;
@@ -38,7 +39,7 @@ export interface StudentFormState {
   roll_number: string;
   admission_type: string;
   status: string;
-  remarks: string;
+  student_note: string;
   father_first: string;
   father_last: string;
   father_is_guardian: string;
@@ -401,6 +402,18 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
                 state={getFieldState('email')}
               />
               <Field
+                fieldKey="student_phone"
+                label="Student Phone Number"
+                type="tel"
+                value={form.student_phone}
+                onChange={(v) => set('student_phone', v)}
+                onBlur={() => touch?.('student_phone')}
+                maxLength={10}
+                numericOnly
+                readOnly={readOnly}
+                state={getFieldState('student_phone')}
+              />
+              <Field
                 fieldKey="dob"
                 label="Date of Birth*"
                 type="date"
@@ -485,6 +498,22 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
                 error={showMessage('orphan_status') ? errors.orphan_status : undefined}
                 state={getFieldState('orphan_status')}
               />
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <KitField inputId="student-field-student-note" label="Student note" state={getFieldState('student_note')}>
+                <textarea
+                  id="student-field-student-note"
+                  data-field="student_note"
+                  className="textarea"
+                  rows={4}
+                  placeholder="Add a note about this student"
+                  readOnly={readOnly}
+                  aria-readonly={readOnly || undefined}
+                  value={form.student_note}
+                  onChange={(event) => set('student_note', event.target.value)}
+                  onBlur={() => touch?.('student_note')}
+                />
+              </KitField>
             </div>
           </FormSection>
           <FormSection
@@ -639,15 +668,6 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
               error={showMessage('status') ? errors.status : undefined}
               state={getFieldState('status')}
             />
-            <Field
-              fieldKey="remarks"
-              label="Remarks"
-              value={form.remarks}
-              onChange={(v) => set('remarks', v)}
-              onBlur={() => touch?.('remarks')}
-              readOnly={readOnly}
-              state={getFieldState('remarks')}
-            />
           </div>
         </FormSection>
       ) : null}
@@ -691,7 +711,7 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
               />
               <Select
                 fieldKey="father_occupation"
-                label="Father Occupation*"
+                label="Father Occupation"
                 value={form.father_occupation}
                 onChange={(v) => set('father_occupation', v)}
                 onBlur={() => touch?.('father_occupation')}
@@ -733,7 +753,7 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
               />
               <Select
                 fieldKey="mother_occupation"
-                label="Mother Occupation*"
+                label="Mother Occupation"
                 value={form.mother_occupation}
                 onChange={(v) => set('mother_occupation', v)}
                 onBlur={() => touch?.('mother_occupation')}

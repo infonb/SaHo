@@ -80,10 +80,25 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 }
                 return null;
             });
-            return Optional.ofNullable(cachedProfile.get());
+            return withStudentContactFields(Optional.ofNullable(cachedProfile.get()), studentId);
         } catch (Exception ex) {
-            return fallbackStudentProfileById(studentId);
+            return withStudentContactFields(fallbackStudentProfileById(studentId), studentId);
         }
+    }
+
+    private Optional<StudentProfileResponseDto> withStudentContactFields(
+            Optional<StudentProfileResponseDto> profile,
+            Integer studentId
+    ) {
+        profile.ifPresent(student -> jdbcTemplate.query(
+                "SELECT student_phone_number, student_note FROM students WHERE student_id = ?",
+                rs -> {
+                    student.setStudentPhoneNumber(rs.getString("student_phone_number"));
+                    student.setStudentNote(rs.getString("student_note"));
+                },
+                studentId
+        ));
+        return profile;
     }
 
     @Override
@@ -374,6 +389,8 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 .studentId(getInteger(rs, "student_id"))
                 .name(getString(rs, "student_name"))
                 .emailId(getString(rs, "email_id"))
+                .studentPhoneNumber(getString(rs, "student_phone_number"))
+                .studentNote(getString(rs, "student_note"))
                 .dob(getDate(rs, "dob"))
                 .gender(getString(rs, "gender"))
                 .aadhaarNumber(getString(rs, "aadhaar_number"))

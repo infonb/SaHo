@@ -18,6 +18,8 @@ public class StudentResponseDto {
     private String firstName;
     private String lastName;
     private String emailId;
+    private String studentPhoneNumber;
+    private String studentNote;
     private LocalDate dob;
     private String gender;
     private String aadhaarNumber;

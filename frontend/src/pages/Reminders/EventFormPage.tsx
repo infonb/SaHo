@@ -17,7 +17,7 @@ import { PhotoPicker } from '../../components/form/PhotoPicker';
 import { Tag } from '../../components/ui';
 import { getDistricts, getMandals, getSchools, getStates, getVillages } from '../../api/locationApi';
 import { getClasses } from '../../api/masterApi';
-import { createReminder, getReminderById, updateReminder, type ReminderDto } from '../../api/remindersApi';
+import { createReminder, getReminderById, getReminders, updateReminder, type ReminderDto } from '../../api/remindersApi';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
 
@@ -312,11 +312,6 @@ export default function EventFormPage({
           .filter((c) => !!c.id && !!c.name);
         setClassesState(classEntries);
 
-        if (effectiveEventSnapshot) {
-          setForm(reminderToForm(effectiveEventSnapshot));
-        } else if (editingRemId) {
-          await loadReminder(editingRemId);
-        }
       } catch (error) {
         const errorLabel = error instanceof Error ? error.message : 'Unknown';
         toast(`Unable to load form data. Failed: ${errorLabel}.`, 'error');
@@ -326,7 +321,55 @@ export default function EventFormPage({
     };
 
     loadMasterData();
-  }, [editingRemId, effectiveEventSnapshot, toast]);
+  }, [toast]);
+
+  useEffect(() => {
+    if (effectiveEventSnapshot) setForm(reminderToForm(effectiveEventSnapshot));
+    else if (editingRemId) setForm(init);
+    if (isView && (!Number.isInteger(editingRemId) || Number(editingRemId) <= 0)) {
+      setForm(init);
+      toast('Event not found.', 'error');
+      return;
+    }
+    if (!editingRemId) return;
+
+    let active = true;
+    const loadSelectedReminder = async () => {
+      setLoading(true);
+      try {
+        let reminder = await getReminderById(editingRemId);
+        if (!active) return;
+        if (!reminder) {
+          const reminders = await getReminders();
+          if (!active) return;
+          reminder = reminders.find((item) => item.remId === editingRemId);
+        }
+        if (!reminder) {
+          toast('Event not found.', 'error');
+          return;
+        }
+        setForm(reminderToForm(reminder));
+      } catch {
+        if (!active) return;
+        try {
+          const reminders = await getReminders();
+          if (!active) return;
+          const reminder = reminders.find((item) => item.remId === editingRemId);
+          if (reminder) setForm(reminderToForm(reminder));
+          else toast('Unable to load event details.', 'error');
+        } catch {
+          if (active) toast(isView ? 'Unable to load event details.' : 'Unable to load event details for editing.', 'error');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadSelectedReminder();
+    return () => {
+      active = false;
+    };
+  }, [editingRemId, effectiveEventSnapshot, isView, toast]);
 
   useEffect(() => {
     if (!isView || !locationOptions) return;
@@ -654,23 +697,6 @@ export default function EventFormPage({
     form.schIdsCsv,
     states,
   ]);
-
-  const loadReminder = async (remId: number) => {
-    setLoading(true);
-    try {
-      const r = await getReminderById(remId);
-      if (!r) {
-        toast('Event not found.', 'error');
-        return;
-      }
-
-      setForm(reminderToForm(r));
-    } catch {
-      toast(isView ? 'Unable to load event details.' : 'Unable to load event details for editing.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const namePattern = /^[A-Za-z\s]+$/;
 

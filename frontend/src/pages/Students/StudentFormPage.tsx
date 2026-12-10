@@ -47,6 +47,7 @@ const init: StudentFormState = {
   first_name: '',
   last_name: '',
   email: '',
+  student_phone: '',
   dob: '',
   gender: '',
   aadhaar_number: '',
@@ -66,7 +67,7 @@ const init: StudentFormState = {
   roll_number: '',
   admission_type: '1',
   status: '1',
-  remarks: '',
+  student_note: '',
   father_first: '',
   father_last: '',
   father_is_guardian: 'No',
@@ -131,11 +132,9 @@ const locationRequiredFields: (keyof StudentFormState)[] = [
 const guardianRequiredFields: (keyof StudentFormState)[] = [
   'father_first',
   'father_last',
-  'father_occupation',
   'father_status',
   'mother_first',
   'mother_last',
-  'mother_occupation',
   'mother_status',
   'guardian_first',
   'guardian_last',
@@ -159,7 +158,6 @@ const requiredFieldLabels: Partial<Record<keyof StudentFormState, string>> = {
   roll_number: 'Roll Number',
   admission_type: 'Admission Type',
   status: 'Status',
-  remarks: 'Remarks',
   aadhaar_number: 'Aadhaar Number',
   orphan_status: 'Orphan / Single Parent',
   st_id: 'State',
@@ -951,14 +949,13 @@ export default function StudentFormPage({
       const academicStatusValue =
         firstString(student, ['status', 'academicDetails.status']) ||
         firstString(snapshot as Record<string, any>, ['status']);
-      const remarksValue =
-        firstString(student, ['remarks', 'academicDetails.remarks']) ||
-        firstString(snapshot as Record<string, any>, ['remarks']);
       const newForm: StudentFormState = {
         ...init,
         first_name: firstName,
         last_name: lastName,
         email: student.emailId ?? snapshot?.email ?? '',
+        student_phone: student.studentPhoneNumber ?? '',
+        student_note: student.studentNote ?? '',
         dob: student.dob ?? snapshot?.dob ?? '',
         gender: mapLabelToOptionValue(student.gender || snapshot?.gender, GENDER_OPTIONS),
         aadhaar_number: aadhaarNumber.replace(/\D/g, '').slice(0, 12),
@@ -986,7 +983,6 @@ export default function StudentFormPage({
         roll_number: rollNumberValue,
         admission_type: admissionTypeValue,
         status: academicStatusValue,
-        remarks: remarksValue,
         father_first: fatherName.first,
         father_last: fatherName.last,
         father_is_guardian: fatherIsGuardian ? 'Yes' : 'No',
@@ -1213,6 +1209,8 @@ export default function StudentFormPage({
         firstName: form.first_name,
         lastName: form.last_name,
         emailId: form.email,
+        studentPhoneNumber: form.student_phone,
+        studentNote: form.student_note,
         dob: form.dob,
         gender: form.gender,
         aadhaarNumber: form.aadhaar_number,
@@ -1251,7 +1249,6 @@ export default function StudentFormPage({
           rollNumber: form.roll_number || null,
           admissionType: form.admission_type || null,
           status: form.status || null,
-          remarks: form.remarks || null,
           isActive: true,
           createdBy: user?.user_id || 1,
         },
@@ -1594,6 +1591,7 @@ export default function StudentFormPage({
           <dl className="ui-detailGrid">
             <ProfileViewItem label="Full Name" value={fullName} />
             <ProfileViewItem label="Date of Birth" value={formatProfileDate(form.dob)} />
+            <ProfileViewItem label="Student Phone Number" value={form.student_phone || '-'} />
             <ProfileViewItem label="Gender" value={optionLabel(form.gender, GENDER_OPTIONS)} badge />
             <ProfileViewItem label="Aadhaar Number" value={formatProfileAadhaar(form.aadhaar_number)} />
             <ProfileViewItem label="Class" value={optionLabel(form.class_id, currentClasses)} />
@@ -1633,6 +1631,12 @@ export default function StudentFormPage({
                 )}
               </dd>
             </div>
+            {form.student_note.trim() ? (
+              <div className="isWide">
+                <dt>Student note</dt>
+                <dd style={{ whiteSpace: 'pre-wrap' }}>{form.student_note}</dd>
+              </div>
+            ) : null}
           </dl>
           {profileImagePreviewOpen ? (
             <div

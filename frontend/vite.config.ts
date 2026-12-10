@@ -23,4 +23,14 @@ export default defineConfig({
       },
     },
   },
+// server: {
+//     port: 3000,
+//     proxy: {
+//       // '/api': { target: 'http://192.168.2.24:8081', changeOrigin: true },
+//       // '/locations': { target: 'http://192.168.2.24:8081', changeOrigin: true },
+//       '/api': { target: 'http://localhost:8081', changeOrigin: true },
+//       '/locations': { target: 'http://localhost:8081', changeOrigin: true },
+//       '/uploads': { target: 'http://localhost:8081', changeOrigin: true },
+//     },
+//   },
 });

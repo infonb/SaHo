@@ -41,6 +41,8 @@ public interface StudentRepository extends JpaRepository<Student, Integer>, Stud
             @Param("p_first_name") String firstName,
             @Param("p_last_name") String lastName,
             @Param("p_email_id") String emailId,
+            @Param("p_student_phone_number") String studentPhoneNumber,
+            @Param("p_student_note") String studentNote,
             @Param("p_dob") java.time.LocalDate dob,
             @Param("p_gender") String gender,
             @Param("p_aadhaar_number") String aadhaarNumber,

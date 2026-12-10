@@ -17,6 +17,8 @@ public class StudentProfileResponseDto {
     private Integer studentId;
     private String studentName;
     private String emailId;
+    private String studentPhoneNumber;
+    private String studentNote;
     private LocalDate dob;
     private String gender;
     private String aadhaarNumber;

@@ -28,6 +28,12 @@ public class Student {
     @Column(name = "email_id", nullable = false, unique = true, length = 50)
     private String emailId;
 
+    @Column(name = "student_phone_number", length = 20)
+    private String studentPhoneNumber;
+
+    @Column(name = "student_note")
+    private String studentNote;
+
     @Column(nullable = false)
     private LocalDate dob;
 

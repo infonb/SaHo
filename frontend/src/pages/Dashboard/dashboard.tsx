@@ -14,6 +14,7 @@ import {
   FiUsers,
 } from 'react-icons/fi';
 import { getDashboardStats } from '../../api/dashboardApi';
+import type { ReminderDto } from '../../api/remindersApi';
 import { getSponsors } from '../../api/sponsorApi';
 import { getStudents } from '../../api/studentApi';
 import StudentPhoto from '../../components/common/StudentPhoto';
@@ -219,6 +220,22 @@ export default function DashboardPage() {
     [dashboard.upcomingEvents],
   );
   const nextEvent = events.find((event) => event.days !== null && event.days >= 0) ?? null;
+  const openEvent = (event: (typeof events)[number]) => {
+    const eventSnapshot: ReminderDto = {
+      remId: event.remId,
+      title: event.title,
+      description: event.description ?? null,
+      eventDate: event.eventDate,
+      venue: event.venue,
+      stIdCsv: null,
+      distIdsCsv: null,
+      mndlIdsCsv: null,
+      vilIdsCsv: null,
+      schIdsCsv: null,
+      classIdsCsv: null,
+    };
+    navigate(`/reminders/view/${event.remId}`, { state: { eventSnapshot } });
+  };
 
   const years = dashboard.yearlyStudentData;
   const visibleYears = yearRange ? years.slice(-yearRange) : years;
@@ -383,7 +400,7 @@ export default function DashboardPage() {
             label="Next event"
             loading={loading}
             unavailable={unavailable}
-            onClick={() => navigate(nextEvent ? `/reminders/view/${nextEvent.remId}` : '/reminders')}
+            onClick={() => (nextEvent ? openEvent(nextEvent) : navigate('/reminders'))}
             actionLabel={nextEvent ? `Next event: ${nextEvent.title}. Open event` : 'No upcoming events. Open events'}
             value={
               nextEvent ? (
@@ -472,7 +489,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     className="ui-listRow"
-                    onClick={() => navigate(`/reminders/view/${event.remId}`)}
+                    onClick={() => openEvent(event)}
                   >
                     <span className="ui-dateTile">
                       <small>{event.date?.toLocaleString('en-US', { month: 'short' }) ?? '—'}</small>
