@@ -9,6 +9,13 @@
             "name": "SahoFoundationBackendApplication",
             "request": "launch",
             "mainClass": "com.saho.foundation.SahoFoundationBackendApplication",
+            "projectName": "com.saho-saho-foundation-backend"
+        },
+        {
+            "type": "java",
+            "name": "SahoFoundationBackendApplication",
+            "request": "launch",
+            "mainClass": "com.saho.foundation.SahoFoundationBackendApplication",
             "projectName": "saho-foundation-backend"
         },
         {
