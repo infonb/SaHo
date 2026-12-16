@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiArrowLeft, FiArrowRight, FiCheck, FiMapPin, FiX } from 'react-icons/fi';
+import { FiArrowLeft, FiArrowRight, FiCheck, FiMapPin, FiRefreshCw, FiX } from 'react-icons/fi';
 import { getSponsors } from '../../api/sponsorApi';
 import { getStudentIds, getStudents } from '../../api/studentApi';
 import { assignSponsor } from '../../api/studentSponsorApi';
@@ -13,6 +13,7 @@ import StudentPhoto from '../../components/common/StudentPhoto';
 import MultiSelectFilter, { csvValues } from '../../components/common/MultiSelectFilter';
 import type { FilterOption } from '../../components/common/MultiSelectFilter';
 import {
+  Alert,
   CellMain,
   FilterPanel,
   IconButton,
@@ -69,6 +70,9 @@ export default function AssignSponsorPage() {
   const [globalSelection, setGlobalSelection] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [sponsorsLoading, setSponsorsLoading] = useState(true);
+  const [sponsorError, setSponsorError] = useState('');
+  const [studentError, setStudentError] = useState('');
   const [openFilter, setOpenFilter] = useState<string | null>(null);
 
   const filtersDefault = {
@@ -95,13 +99,17 @@ export default function AssignSponsorPage() {
   const { toast } = useToast();
 
   const loadSponsors = () => {
+    setSponsorsLoading(true);
+    setSponsorError('');
     getSponsors()
       .then(setSponsors)
-      .catch(() => {});
+      .catch(() => setSponsorError("We couldn't load sponsors. Check your connection and try again."))
+      .finally(() => setSponsorsLoading(false));
   };
 
   const loadStudents = async (nextPage = page, nextPageSize = pageSize) => {
     setLoading(true);
+    setStudentError('');
     try {
       const data = await getStudents({
         pageNumber: nextPage,
@@ -113,6 +121,7 @@ export default function AssignSponsorPage() {
     } catch {
       setPageStudents([]);
       setTotal(0);
+      setStudentError("We couldn't load students. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -366,7 +375,7 @@ export default function AssignSponsorPage() {
       <div className="ui-checkCell">
         <input
           type="checkbox"
-          aria-label={`Select ${s.full_name}`}
+          aria-label={`Select ${s.full_name || `student ${s.student_id}`}`}
           checked={checkedStudents.includes(s.student_id)}
           onChange={() => toggleStudent(s.student_id)}
           onClick={(e) => e.stopPropagation()}
@@ -484,7 +493,7 @@ export default function AssignSponsorPage() {
           <section className="ui-card">
             <RecordsHeader
               title="1 · Choose a sponsor"
-              count={visibleSponsors.length}
+              count={sponsorError ? undefined : visibleSponsors.length}
               actions={
                 <div className="ui-assignTools">
                   <div className="ui-assignType">
@@ -494,10 +503,29 @@ export default function AssignSponsorPage() {
                 </div>
               }
             />
+            {sponsorError ? (
+              <div style={{ padding: '0 20px 12px' }}>
+                <Alert
+                  action={
+                    <Button size="sm" variant="secondary" type="button" onClick={loadSponsors}>
+                      <FiRefreshCw /> Retry
+                    </Button>
+                  }
+                >
+                  {sponsorError}
+                </Alert>
+              </div>
+            ) : null}
             <div className="ui-onlyWide">
               <DataTable
-                loading={loading && sponsors.length === 0}
-                emptyText="No sponsors match this search."
+                loading={sponsorsLoading && sponsors.length === 0}
+                emptyText={
+                  sponsorError
+                    ? "Sponsors couldn't be loaded."
+                    : sponsors.length
+                      ? 'No sponsors match this search.'
+                      : 'No sponsors yet.'
+                }
                 columns={[
                   { key: 'id', label: <div className="ui-checkCell isSpacer">ID</div>, width: '96px' },
                   { key: 's', label: 'Sponsor' },
@@ -511,7 +539,15 @@ export default function AssignSponsorPage() {
               />
             </div>
             <ul className="ui-pickList ui-onlyNarrow">
-              {pageSponsors.length === 0 ? <li className="ui-assignHint">No sponsors match this search.</li> : null}
+              {!sponsorsLoading && pageSponsors.length === 0 ? (
+                <li className="ui-assignHint">
+                  {sponsorError
+                    ? "Sponsors couldn't be loaded."
+                    : sponsors.length
+                      ? 'No sponsors match this search.'
+                      : 'No sponsors yet.'}
+                </li>
+              ) : null}
               {pageSponsors.map((s) => (
                 <li key={s.sponsor_id}>
                   <button
@@ -602,7 +638,11 @@ export default function AssignSponsorPage() {
           </FilterPanel>
 
           <section className="ui-card">
-            <RecordsHeader title="2 · Choose students" count={total} busy={loading && pageStudents.length > 0} />
+            <RecordsHeader
+              title="2 · Choose students"
+              count={studentError ? undefined : total}
+              busy={loading && pageStudents.length > 0}
+            />
 
             {checkedStudents.length > 0 || globalSelection ? (
               <div className="ui-bulkBar" role="region" aria-label="Selection">
@@ -622,15 +662,32 @@ export default function AssignSponsorPage() {
               </div>
             ) : null}
 
+            {studentError ? (
+              <div style={{ padding: '0 20px 12px' }}>
+                <Alert
+                  action={
+                    <Button size="sm" variant="secondary" type="button" onClick={() => loadStudents()}>
+                      <FiRefreshCw /> Retry
+                    </Button>
+                  }
+                >
+                  {studentError}
+                </Alert>
+              </div>
+            ) : null}
             <div className="ui-onlyWide">
               <DataTable
                 loading={loading}
                 loadingRowCount={Math.min(pageSize, 10)}
                 emptyText={
-                  activeFilterCount || applied.search ? 'No students match these filters.' : 'No students yet.'
+                  studentError
+                    ? "Students couldn't be loaded."
+                    : activeFilterCount || applied.search
+                      ? 'No students match these filters.'
+                      : 'No students yet.'
                 }
                 emptyAction={
-                  activeFilterCount || applied.search ? (
+                  !studentError && (activeFilterCount || applied.search) ? (
                     <Button size="sm" variant="secondary" type="button" onClick={clearFilters}>
                       Clear filters
                     </Button>
@@ -667,7 +724,13 @@ export default function AssignSponsorPage() {
             </div>
             <ul className="ui-pickList ui-onlyNarrow">
               {!loading && pageStudents.length === 0 ? (
-                <li className="ui-assignHint">No students match these filters.</li>
+                <li className="ui-assignHint">
+                  {studentError
+                    ? "Students couldn't be loaded."
+                    : activeFilterCount || applied.search
+                      ? 'No students match these filters.'
+                      : 'No students yet.'}
+                </li>
               ) : null}
               {pageStudents.map((s) => {
                 const picked = checkedStudents.includes(s.student_id);

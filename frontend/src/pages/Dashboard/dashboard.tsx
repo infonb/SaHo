@@ -216,6 +216,8 @@ export default function DashboardPage() {
           const date = parseDate(event.eventDate);
           return { ...event, date, days: date ? daysFromToday(date) : null };
         })
+        // "Upcoming" means today or later; events that already happened are not listed or counted.
+        .filter((event) => event.days === null || event.days >= 0)
         .sort((a, b) => (a.date?.getTime() ?? Infinity) - (b.date?.getTime() ?? Infinity)),
     [dashboard.upcomingEvents],
   );
@@ -454,7 +456,6 @@ export default function DashboardPage() {
                   <i className="db-dot girls" />
                   Girls
                 </span>
-                <span className="db-legendNote">Number above each pair is the year's total</span>
               </div>
               <YearChart data={visibleYears} />
             </>
@@ -497,7 +498,7 @@ export default function DashboardPage() {
                     </span>
                     <span className="ui-cellText" style={{ flex: 1 }}>
                       <span className="ui-cellTitle">{event.title || 'Untitled event'}</span>
-                      <span className="ui-cellSub">
+                      <span className="ui-cellSub db-eventSub">
                         {event.venue ? (
                           <>
                             <FiMapPin /> {event.venue}

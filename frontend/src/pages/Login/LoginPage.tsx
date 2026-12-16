@@ -31,7 +31,7 @@ export default function LoginPage() {
     if (err?.response?.status === 400) return "Invalid email or password.";
     if (err?.response?.status === 401) return "Unauthorized. Please login again.";
     if (err?.response?.status === 403) return "Access denied.";
-    if (err?.response?.status === 500) return "Something went wrong. Please try again.";
+    if (err?.response?.status === 500) return "The server couldn't sign you in right now. Try again in a minute.";
     if (err.message) return err.message;
     return "Unable to sign in.";
   };
@@ -84,79 +84,99 @@ export default function LoginPage() {
     }
   };
 
+  const isAdmin = role === "Admin";
+  const errorId = error ? "login-error" : undefined;
+
   return (
     <div className="loginShell">
       <div className="loginCard">
         <div className="loginLeft">
           <div className="loginLeftText">
-            <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              Welcome to
-              <img src={logo} alt="SaHo" style={{ height: 32, width: 'auto', display: 'inline-block' }} />
-              Foundation
-            </h2>
-            <p>Supporting students through education,<br />opportunity, and hope.</p>
+            <span className="loginLogo">
+              <img src={logo} alt="SaHo" />
+            </span>
+            <h2>SaHo Foundation</h2>
+            <p>Supporting students through education, opportunity, and hope.</p>
           </div>
         </div>
-        <form className="loginRight" onSubmit={submit}>
-          <div className="segmentedControl">
-            <button
-              type="button"
-              className={`segOption ${role === "Admin" ? "active" : ""}`}
-              onClick={() => setRole("Admin")}
-            >
-              Admin
-            </button>
-            <button
-              type="button"
-              className={`segOption ${role === "Student" ? "active" : ""}`}
-              onClick={() => setRole("Student")}
-            >
-              Student
-            </button>
+        <form className="loginRight" onSubmit={submit} noValidate>
+          <div className="loginHead">
+            <h1>Sign in</h1>
+            <div className="segmentedControl" role="group" aria-label="Sign in as">
+              <button
+                type="button"
+                className={`segOption ${isAdmin ? "active" : ""}`}
+                aria-pressed={isAdmin}
+                onClick={() => setRole("Admin")}
+              >
+                Admin
+              </button>
+              <button
+                type="button"
+                className={`segOption ${!isAdmin ? "active" : ""}`}
+                aria-pressed={!isAdmin}
+                onClick={() => setRole("Student")}
+              >
+                Student
+              </button>
+            </div>
           </div>
-          <h1>Welcome back, {role === "Admin" ? "Admin" : "Student"}</h1>
           <div className="field">
-            <label>{role === "Admin" ? "Email" : "Student ID"}</label>
+            <label htmlFor="login-id">{isAdmin ? "Email" : "Student ID"}</label>
             <input
+              id="login-id"
+              key={role}
               className="input"
-              value={role === "Admin" ? email : studentId}
-              onChange={(e) => role === "Admin" ? setEmail(e.target.value) : setStudentId(e.target.value)}
-              placeholder={role === "Admin" ? "Enter your email" : "Enter your Student ID"}
+              type={isAdmin ? "email" : "text"}
+              inputMode={isAdmin ? "email" : "numeric"}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={isAdmin ? email : studentId}
+              onChange={(e) => (isAdmin ? setEmail(e.target.value) : setStudentId(e.target.value))}
+              placeholder={isAdmin ? "name@example.com" : "e.g. 270"}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={errorId}
             />
           </div>
           <div className="field">
-            <label>Password</label>
+            <label htmlFor="login-password">Password</label>
             <div className="passwordField">
               <input
+                id="login-password"
                 className="input passwordInput"
                 type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={[!isAdmin ? "login-password-hint" : "", errorId ?? ""].filter(Boolean).join(" ") || undefined}
               />
               {password && (
                 <button
                   type="button"
                   className="passwordToggle"
                   aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
                   onClick={() => setShowPassword((prev) => !prev)}
                 >
                   {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
                 </button>
               )}
             </div>
-            <p className="passwordHint">
-              {role === "Student" && (
-                <> Password: Date of Birth <strong>(DDMMYYYY)</strong></>
-              )}
-            </p>
+            {!isAdmin ? (
+              <p className="passwordHint" id="login-password-hint">
+                Password: Date of Birth <strong>(DDMMYYYY)</strong>
+              </p>
+            ) : null}
           </div>
-          <div className="errorContainer">
-            {error && <div className="errorMessage">{error}</div>}
-          </div>
-          <Button type="submit" disabled={loading} className="btnGreen loginSignInBtn">
-            <span className={`spinner ${loading ? '' : 'spinnerHidden'}`} />
-            Sign In<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+          {error ? (
+            <div className="errorMessage" id="login-error" role="alert">
+              {error}
+            </div>
+          ) : null}
+          <Button type="submit" size="lg" loading={loading} className="loginSignInBtn">
+            {loading ? "Signing in…" : "Sign in"}
           </Button>
         </form>
       </div>

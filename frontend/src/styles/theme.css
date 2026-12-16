@@ -28,8 +28,11 @@
   --ui-border-strong: #d3dae2;
   --ui-ink: #0f172a;
   --ui-ink-2: #475569;
-  --ui-ink-3: #64748b;
-  --ui-ink-4: #94a3b8;
+  /* ink-3 and ink-4 carry readable text, so both pass 4.5:1 on every surface (white, subtle, page bg). */
+  --ui-ink-3: #56657a;
+  --ui-ink-4: #617084;
+  /* Disabled controls only: intentionally faint, exempt from the contrast floor. */
+  --ui-ink-disabled: #94a3b8;
 
   /* Status (always paired with text or an icon, never colour alone) */
   --ui-red: #b42318;
@@ -426,9 +429,9 @@ body {
 .ui-statLabel {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* Wrap instead of truncating: on narrow tiles "Orphans & semi-orphans" must stay readable. */
+  overflow-wrap: anywhere;
+  line-height: 1.3;
   font-size: 13px;
   font-weight: 600;
   color: var(--ui-ink-2);
@@ -1141,7 +1144,7 @@ button.ui-cellTitle:hover {
 }
 
 .ui-pageBtn:disabled {
-  color: var(--ui-ink-4);
+  color: var(--ui-ink-disabled);
   cursor: not-allowed;
 }
 
@@ -1538,7 +1541,7 @@ textarea.ui-input {
 
 .ui-select.isDisabled > .ui-selectTrigger {
   background: var(--ui-subtle);
-  color: var(--ui-ink-4);
+  color: var(--ui-ink-disabled);
   cursor: not-allowed;
 }
 
@@ -1724,7 +1727,7 @@ textarea.ui-input {
 .ui-stepText small {
   font-size: 12px;
   font-weight: 500;
-  color: var(--ui-ink-4);
+  color: var(--ui-ink-3);
 }
 
 .ui-stepper li.isCurrent button {
@@ -2335,13 +2338,24 @@ textarea.ui-input {
 
   /* On phones, days show a dot per event instead of truncated titles. */
   .ui-calendarEvent {
-    width: 6px;
-    height: 6px;
+    position: relative;
+    width: 8px;
+    height: 8px;
     padding: 0;
     border: 0;
     border-radius: 999px;
     background: var(--ev);
-    font-size: 0;
+  }
+
+  /* A bigger invisible tap area around the dot. */
+  .ui-calendarEvent::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+
+  .ui-calendarEventText {
+    display: none;
   }
 
   .ui-calendarDay.hasEvents {
@@ -3720,4 +3734,105 @@ textarea.ui-input {
 .ui-detailEmpty {
   font-weight: 400;
   color: var(--ui-ink-4);
+}
+
+/* The dialog box takes focus only programmatically, so screen readers announce it; it is not a control. */
+.ui-modal:focus {
+  outline: none; /* unslop-anything-ignore focus-removed */
+}
+
+/* List pages on phones: stat tiles become small number cards, three to a row, so the records
+   start near the top of the screen. The dashboard keeps its full tiles. */
+@media (max-width: 600px) {
+  .ui-statGrid.isCompactOnPhone {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ui-statGrid.isCompactOnPhone .ui-stat {
+    gap: 4px;
+    padding: 10px 12px;
+  }
+
+  .ui-statGrid.isCompactOnPhone .ui-statIcon,
+  .ui-statGrid.isCompactOnPhone .ui-statNote,
+  .ui-statGrid.isCompactOnPhone .ui-statArrow {
+    display: none;
+  }
+
+  .ui-statGrid.isCompactOnPhone .ui-statLabel {
+    order: 2;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ui-ink-3);
+  }
+
+  .ui-statGrid.isCompactOnPhone .ui-statTop {
+    order: 2;
+  }
+
+  .ui-statGrid.isCompactOnPhone .ui-statValue {
+    order: 1;
+    font-size: 20px;
+  }
+}
+
+/* Student records on phones: one row per student instead of a 12-column table */
+.ui-recordList {
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-recordItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.ui-recordItem.isSelected {
+  background: var(--ui-brand-soft);
+}
+
+.ui-recordItem > input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 10px 0 0;
+  flex: none;
+  accent-color: var(--ui-brand);
+}
+
+.ui-recordMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ui-recordTags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.ui-recordItem .ui-rowActions {
+  flex: none;
+}
+
+/* Reduced motion: stop entrance animations and transitions everywhere (page-in, modals, menus). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

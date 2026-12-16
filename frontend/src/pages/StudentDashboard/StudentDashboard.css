@@ -28,7 +28,7 @@
   --sd-border: #E5E7EB;
   --sd-border-light: #E5E7EB;
   --sd-text: #1a1a1a;
-  --sd-text-muted: #7a7a7a;
+  --sd-text-muted: #5f6368; /* 6:1 on white; was #7a7a7a (4.3:1) */
   --sd-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 
   padding: 0;
@@ -166,7 +166,7 @@
 /* ─── Summary row ─── */
 .sdSummaryRow {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -336,7 +336,7 @@
   margin-left: auto;
   font-size: 11px;
   font-weight: 600;
- color: #0f8b8d;
+ color: #0b6466;
 
     background: #dff8fb;
   padding: 2px 10px;
@@ -363,7 +363,7 @@
 
 .studentDashboard .badge.success,
 .studentDashboard .badge.active {
- color: #0f8b8d;
+ color: #0b6466;
 
     background: #dff8fb;
 
@@ -449,10 +449,6 @@
 @media (max-width: 992px) {
   .sdSummaryRow {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .sdSummaryCard:last-child {
-    grid-column: 1 / -1;
   }
 
   .sdGridRow {
@@ -646,7 +642,10 @@
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  transition: all 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
   z-index: 2;
 }
 
@@ -680,7 +679,17 @@
   background: var(--sd-border);
   cursor: pointer;
   padding: 0;
-  transition: all 0.2s ease;
+  position: relative;
+  transition:
+    width 0.2s ease,
+    background-color 0.2s ease;
+}
+
+/* A bigger invisible tap area around the small dot. */
+.sdCarouselDot::after {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
 }
 
 .sdCarouselDot.active {

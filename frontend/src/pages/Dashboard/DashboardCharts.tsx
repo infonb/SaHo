@@ -169,27 +169,30 @@ export function YearChart({ data }: { data: YearRow[] }) {
         </div>
       )}
 
-      <table className="ui-srOnly">
-        <caption>Students per year</caption>
-        <thead>
-          <tr>
-            <th>Year</th>
-            <th>Boys</th>
-            <th>Girls</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row) => (
-            <tr key={row.year}>
-              <td>{row.year}</td>
-              <td>{row.boysCount}</td>
-              <td>{row.girlsCount}</td>
-              <td>{row.totalStudents}</td>
+      {/* Hidden on a wrapper: tables ignore the 1px box and would widen the page on phones. */}
+      <div className="ui-srOnly">
+        <table>
+          <caption>Students per year</caption>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Boys</th>
+              <th>Girls</th>
+              <th>Total</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <tr key={row.year}>
+                <td>{row.year}</td>
+                <td>{row.boysCount}</td>
+                <td>{row.girlsCount}</td>
+                <td>{row.totalStudents}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

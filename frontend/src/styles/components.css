@@ -9917,6 +9917,17 @@ html::-webkit-scrollbar-thumb:hover {
   color: #1f6b35;
 }
 
+.import-drop-zone {
+  display: block;
+  position: relative;
+}
+
+/* Keyboard focus lands on the hidden file input; ring the whole zone so it is visible. */
+.import-drop-zone:focus-within {
+  outline: 2px solid #1f6b35;
+  outline-offset: 2px;
+}
+
 .import-drop-zone.has-file {
   border-color: #1f6b35;
   border-style: solid;
@@ -9932,7 +9943,7 @@ html::-webkit-scrollbar-thumb:hover {
 
 .import-drop-hint {
   font-size: 12px;
-  color: #9ca3af;
+  color: #6b7280;
 }
 
 .import-file-info {

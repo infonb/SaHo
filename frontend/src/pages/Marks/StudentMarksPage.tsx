@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiArrowRight, FiBookOpen, FiClipboard, FiEdit, FiEdit2, FiRotateCcw, FiSave, FiUsers } from 'react-icons/fi';
+import {
+  FiArrowRight,
+  FiBookOpen,
+  FiClipboard,
+  FiEdit,
+  FiEdit2,
+  FiRefreshCw,
+  FiRotateCcw,
+  FiSave,
+  FiUsers,
+} from 'react-icons/fi';
 import { getAllSchools } from '../../api/locationApi';
 import { getAcademicYears, getClasses } from '../../api/studentService';
 import {
@@ -13,6 +23,7 @@ import Button from '../../components/common/Button';
 import DataTable from '../../components/common/DataTable';
 import { FormField, SelectMenu } from '../../components/form';
 import {
+  Alert,
   Card,
   EmptyState,
   IconButton,
@@ -85,9 +96,13 @@ export default function StudentMarksPage() {
   const [loadingClasses, setLoadingClasses] = useState(false);
   const [loadingSheet, setLoadingSheet] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Failures loading the year/school/class options stay on the page (a toast fades and leaves empty menus).
+  const [optionsError, setOptionsError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     setLoadingYears(true);
+    setOptionsError('');
     getAcademicYears()
       .then((years) => {
         const options = years
@@ -95,10 +110,10 @@ export default function StudentMarksPage() {
           .map((y) => ({ value: String(y.academicYearId), label: y.academicYearName as string }));
         setAcademicYears(options);
       })
-      .catch(() => toast('Failed to load academic years.', 'error'))
+      .catch(() => setOptionsError("We couldn't load the academic years. Check your connection and try again."))
       .finally(() => setLoadingYears(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [retryKey]);
 
   useEffect(() => {
     if (!academicYearId) {
@@ -121,10 +136,10 @@ export default function StudentMarksPage() {
           .map((s) => ({ value: String(s.schId), label: String(s.schName) }));
         setSchools(options);
       })
-      .catch(() => toast('Failed to load schools.', 'error'))
+      .catch(() => setOptionsError("We couldn't load the schools. Check your connection and try again."))
       .finally(() => setLoadingSchools(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [academicYearId]);
+  }, [academicYearId, retryKey]);
 
   useEffect(() => {
     if (!schoolId) {
@@ -146,10 +161,10 @@ export default function StudentMarksPage() {
           .map((c) => ({ value: String(c.classId), label: String(c.className) }));
         setClasses(options);
       })
-      .catch(() => toast('Failed to load classes.', 'error'))
+      .catch(() => setOptionsError("We couldn't load the classes. Check your connection and try again."))
       .finally(() => setLoadingClasses(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolId]);
+  }, [schoolId, retryKey]);
 
   const handleLoadSheet = async () => {
     if (!academicYearId || !schoolId || !classId) {
@@ -377,6 +392,17 @@ export default function StudentMarksPage() {
       />
 
       <Card title="Choose a class" subtitle="Pick the year, school and class, then load its students.">
+        {optionsError ? (
+          <Alert
+            action={
+              <Button size="sm" variant="secondary" type="button" onClick={() => setRetryKey((key) => key + 1)}>
+                <FiRefreshCw /> Retry
+              </Button>
+            }
+          >
+            {optionsError}
+          </Alert>
+        ) : null}
         <div className="ui-marksPicker">
           <FormField inputId="marks-year" label="Academic year">
             <SelectMenu

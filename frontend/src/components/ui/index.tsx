@@ -68,9 +68,18 @@ export function Card({
 
 /* ---------- Stat cards ---------- */
 
-export function StatGrid({ children, label = 'Summary' }: { children: ReactNode; label?: string }) {
+export function StatGrid({
+  children,
+  label = 'Summary',
+  compact = false,
+}: {
+  children: ReactNode;
+  label?: string;
+  /** On phones, shrink the tiles to small number cards so the list below stays near the top. */
+  compact?: boolean;
+}) {
   return (
-    <section className="ui-statGrid" aria-label={label}>
+    <section className={`ui-statGrid${compact ? ' isCompactOnPhone' : ''}`} aria-label={label}>
       {children}
     </section>
   );

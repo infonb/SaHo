@@ -474,3 +474,11 @@
     margin: 0;
   }
 }
+
+/* Event venue and time wrap onto a second line instead of clipping ("Nandyal school hall · 4:0…") */
+.db-eventSub {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  white-space: normal;
+  overflow: visible;
+}

@@ -21,7 +21,7 @@ import DataTable from '../../components/common/DataTable';
 import Modal from '../../components/common/Modal';
 import Pagination from '../../components/common/Pagination';
 import { useToast } from '../../hooks/useToast';
-import { FiDatabase, FiEdit2, FiEye, FiPlus, FiTrash2 } from 'react-icons/fi';
+import { FiDatabase, FiEdit2, FiEye, FiPlus, FiRefreshCw, FiTrash2 } from 'react-icons/fi';
 import {
   masterConfigMap,
   type MasterConfig,
@@ -281,6 +281,7 @@ export default function MasterManagementPage() {
   const [items, setItems] = useState<Record<string, any>[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState('');
@@ -301,6 +302,7 @@ export default function MasterManagementPage() {
   const load = useCallback(
     async (nextPage: number, nextSize: number, query: string) => {
       setLoading(true);
+      setLoadError('');
       try {
         const data = await getMasters(type, { search: query || undefined, page: nextPage, size: nextSize });
         // Master tables are always shown in S.No (id) order. The backend sorts too; this keeps the page
@@ -312,6 +314,7 @@ export default function MasterManagementPage() {
       } catch {
         setItems([]);
         setTotal(0);
+        setLoadError("We couldn't load this list. Check your connection and try again.");
       } finally {
         setLoading(false);
       }
@@ -557,7 +560,7 @@ export default function MasterManagementPage() {
       <section className="ui-card">
         <RecordsHeader
           title={`All ${config.label.toLowerCase()}`}
-          count={total}
+          count={loadError ? undefined : total}
           busy={loading && items.length > 0}
           actions={
             <SearchInput
@@ -571,6 +574,19 @@ export default function MasterManagementPage() {
             />
           }
         />
+        {loadError ? (
+          <div style={{ padding: '0 20px 12px' }}>
+            <Alert
+              action={
+                <Button size="sm" variant="secondary" onClick={() => load(page, pageSize, applied)}>
+                  <FiRefreshCw /> Retry
+                </Button>
+              }
+            >
+              {loadError}
+            </Alert>
+          </div>
+        ) : null}
         <DataTable
           loading={loading}
           loadingRowCount={Math.min(pageSize, 10)}
@@ -580,10 +596,14 @@ export default function MasterManagementPage() {
           ]}
           rows={rows}
           emptyText={
-            applied ? `No ${config.label.toLowerCase()} match “${applied}”.` : `No ${config.label.toLowerCase()} yet.`
+            loadError
+              ? `${config.label} couldn't be loaded.`
+              : applied
+                ? `No ${config.label.toLowerCase()} match “${applied}”.`
+                : `No ${config.label.toLowerCase()} yet.`
           }
           emptyAction={
-            applied ? (
+            loadError ? null : applied ? (
               <Button
                 size="sm"
                 variant="secondary"

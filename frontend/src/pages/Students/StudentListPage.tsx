@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { deactivateStudents, exportStudentsCsv, getStudentIds, getStudents } from '../../api/studentApi';
 import { getClasses } from '../../api/masterApi';
 import { getStates, getDistricts, getMandals, getVillages, getSchools } from '../../api/locationApi';
@@ -17,12 +17,14 @@ import type { FilterOption } from '../../components/common/MultiSelectFilter';
 import {
   Alert,
   CellMain,
+  EmptyState,
   FilterPanel,
   IconButton,
   Page,
   PageHeader,
   RecordsHeader,
   SearchInput,
+  Skeleton,
   SortHeader,
   StatCard,
   StatGrid,
@@ -33,7 +35,18 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import type { StudentFilters, StudentView, SponsorView } from '../../types';
 import StudentDetailModal from './StudentDetailModal';
-import { FiDownload, FiEdit2, FiHeart, FiMapPin, FiPlus, FiTrash2, FiUpload, FiUser, FiUsers } from 'react-icons/fi';
+import {
+  FiDownload,
+  FiEdit2,
+  FiHeart,
+  FiInbox,
+  FiMapPin,
+  FiPlus,
+  FiTrash2,
+  FiUpload,
+  FiUser,
+  FiUsers,
+} from 'react-icons/fi';
 import { FaMars, FaVenus } from 'react-icons/fa';
 
 const formatCount = (value: number) => new Intl.NumberFormat('en-IN').format(value);
@@ -54,6 +67,27 @@ const defaults: StudentFilters = {
   sponsor_status: '',
   is_active: '',
 };
+/* Search, filters, page, page size and sort live in the URL, so Back, reload and shared links keep them. */
+const PAGE_SIZES = [5, 10, 25, 50, 100]; // same options as the Pagination control
+const readFilters = (params: URLSearchParams): StudentFilters => {
+  const next = { ...defaults };
+  (Object.keys(defaults) as (keyof StudentFilters)[]).forEach((key) => {
+    const value = params.get(key);
+    if (value) (next as Record<keyof StudentFilters, string>)[key] = value;
+  });
+  if (!['', 'assigned', 'unassigned'].includes(next.sponsor_status)) next.sponsor_status = '';
+  return next;
+};
+const readPage = (params: URLSearchParams) => Math.max(1, Number(params.get('page')) || 1);
+const readPageSize = (params: URLSearchParams) => {
+  const size = Number(params.get('size'));
+  return PAGE_SIZES.includes(size) ? size : 10;
+};
+const readSortDirection = (params: URLSearchParams): 'ASC' | 'DESC' | null => {
+  const dir = params.get('dir');
+  return dir === 'ASC' || dir === 'DESC' ? dir : null;
+};
+
 const orphanStatusLabel = (value?: string | null) =>
   value === '3' ? 'Orphan' : value === '2' ? 'Semi Orphan' : value || 'N/A';
 const orphanStatusTone = (value?: string | null): Tone => {
@@ -77,19 +111,20 @@ const academicStatusTone = (value?: string | null): Tone =>
   value === '3' ? 'amber' : value === '4' ? 'red' : value === '2' ? 'blue' : 'green';
 
 export default function StudentListPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [students, setStudents] = useState<StudentView[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(() => readPage(searchParams));
+  const [pageSize, setPageSize] = useState(() => readPageSize(searchParams));
   const [total, setTotal] = useState(0);
   const [boysCount, setBoysCount] = useState(0);
   const [girlsCount, setGirlsCount] = useState(0);
   const [sponsoredCount, setSponsoredCount] = useState(0);
   const [orphansCount, setOrphansCount] = useState(0);
-  const [pending, setPending] = useState(defaults);
-  const [applied, setApplied] = useState(defaults);
+  const [pending, setPending] = useState(() => readFilters(searchParams));
+  const [applied, setApplied] = useState(() => readFilters(searchParams));
   const [states, setStates] = useState<any[]>([]);
   const [districts, setDistricts] = useState<any[]>([]);
   const [mandals, setMandals] = useState<any[]>([]);
@@ -106,8 +141,10 @@ export default function StudentListPage() {
   const [sponsorOpen, setSponsorOpen] = useState(false);
   const [sponsorDetails, setSponsorDetails] = useState<SponsorView | null>(null);
   const [openFilter, setOpenFilter] = useState<string | null>(null);
-  const [sortColumn, setSortColumn] = useState<string | null>(null);
-  const [sortDirection, setSortDirection] = useState<'ASC' | 'DESC' | null>(null);
+  const [sortColumn, setSortColumn] = useState<string | null>(() =>
+    readSortDirection(searchParams) ? searchParams.get('sort') : null,
+  );
+  const [sortDirection, setSortDirection] = useState<'ASC' | 'DESC' | null>(() => readSortDirection(searchParams));
   const [showImport, setShowImport] = useState(false);
   const nav = useNavigate();
   const { user } = useAuth();
@@ -118,6 +155,10 @@ export default function StudentListPage() {
   const totalGirls = girlsCount;
   const totalSponsored = sponsoredCount;
   const totalOrphans = orphansCount;
+  // When the request fails the counts are unknown, not zero: show a dash instead of claiming "0 students".
+  const unavailable = Boolean(error);
+  const statValue = (value: number) => (unavailable ? '—' : formatCount(value));
+  const statNote = (note: string) => (unavailable ? 'Not available right now' : note);
 
   const load = async (nextPage = page, nextPageSize = pageSize) => {
     const scrollY = window.scrollY;
@@ -148,7 +189,7 @@ export default function StudentListPage() {
       setOrphansCount(0);
       setChecked([]);
       setGlobalSelection(false);
-      setError('Unable to load students from the database.');
+      setError("Couldn't load students. Check your connection and try again.");
     } finally {
       setLoading(false);
       setFetching(false);
@@ -161,6 +202,21 @@ export default function StudentListPage() {
   useEffect(() => {
     load(page, pageSize);
   }, [page, pageSize, applied, sortColumn, sortDirection]);
+
+  // Mirror the list state into the URL (replace, so paging does not flood the history).
+  useEffect(() => {
+    const next = new URLSearchParams();
+    (Object.keys(applied) as (keyof StudentFilters)[]).forEach((key) => {
+      if (applied[key]) next.set(key, applied[key]);
+    });
+    if (page > 1) next.set('page', String(page));
+    if (pageSize !== 10) next.set('size', String(pageSize));
+    if (sortColumn && sortDirection) {
+      next.set('sort', sortColumn);
+      next.set('dir', sortDirection);
+    }
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
+  }, [applied, page, pageSize, sortColumn, sortDirection]);
 
   useEffect(() => {
     let mounted = true;
@@ -565,40 +621,40 @@ export default function StudentListPage() {
         }
       />
 
-      <StatGrid label="Student summary">
+      <StatGrid label="Student summary" compact>
         <StatCard
           icon={<FiUsers />}
           label="Total students"
-          value={formatCount(totalStudents)}
-          note="Matching current filters"
+          value={statValue(totalStudents)}
+          note={statNote('Matching current filters')}
           loading={loading}
         />
         <StatCard
           icon={<FaMars />}
           label="Boys"
-          value={formatCount(totalBoys)}
-          note={`${percentOf(totalBoys, totalStudents)} of students`}
+          value={statValue(totalBoys)}
+          note={statNote(`${percentOf(totalBoys, totalStudents)} of students`)}
           loading={loading}
         />
         <StatCard
           icon={<FaVenus />}
           label="Girls"
-          value={formatCount(totalGirls)}
-          note={`${percentOf(totalGirls, totalStudents)} of students`}
+          value={statValue(totalGirls)}
+          note={statNote(`${percentOf(totalGirls, totalStudents)} of students`)}
           loading={loading}
         />
         <StatCard
           icon={<FiHeart />}
           label="Sponsored"
-          value={formatCount(totalSponsored)}
-          note={`${formatCount(Math.max(0, totalStudents - totalSponsored))} still need a sponsor`}
+          value={statValue(totalSponsored)}
+          note={statNote(`${formatCount(Math.max(0, totalStudents - totalSponsored))} still need a sponsor`)}
           loading={loading}
         />
         <StatCard
           icon={<FiUser />}
           label="Orphans"
-          value={formatCount(totalOrphans)}
-          note="Lost both parents"
+          value={statValue(totalOrphans)}
+          note={statNote('Lost both parents')}
           loading={loading}
         />
       </StatGrid>
@@ -691,7 +747,7 @@ export default function StudentListPage() {
       </FilterPanel>
 
       <section className="ui-card">
-        <RecordsHeader title="Student records" count={total} busy={fetching} />
+        <RecordsHeader title="Student records" count={unavailable ? undefined : total} busy={fetching} />
 
         {error ? (
           <div style={{ padding: '0 20px 12px' }}>
@@ -742,73 +798,171 @@ export default function StudentListPage() {
           </div>
         ) : null}
 
-        <DataTable
-          loading={loading}
-          loadingRowCount={Math.min(pageSize, 10)}
-          emptyText={
-            activeFilterCount || applied.search
-              ? 'No students match these filters.'
-              : 'No students yet. Add your first student to get started.'
-          }
-          emptyAction={
-            activeFilterCount || applied.search ? (
-              <Button size="sm" variant="secondary" type="button" onClick={clearFilters}>
-                Clear filters
-              </Button>
-            ) : (
-              <Button size="sm" type="button" onClick={() => nav('/students/add')}>
-                <FiPlus /> Add student
-              </Button>
-            )
-          }
-          columns={[
-            {
-              key: 'id',
-              label: (
-                <div className="ui-checkCell">
-                  <input
-                    aria-label="Select all on this page"
-                    type="checkbox"
-                    checked={allPageChecked && pageIds.length > 0}
-                    onChange={togglePage}
-                  />
-                  {sortHeader('ID', 'student_id')}
-                </div>
-              ),
-              width: '96px',
-            },
-            { key: 'student', label: sortHeader('Student', 'student_name'), width: '230px' },
-            { key: 'age', label: sortHeader('Age', 'age'), width: '76px' },
-            { key: 'grade', label: sortHeader('Class', 'class_name'), width: '84px' },
-            { key: 'school', label: 'School', width: '220px' },
-            { key: 'guardian', label: 'Guardian', width: '180px' },
-            { key: 'orphan', label: 'Family status', width: '140px' },
-            { key: 'acadStatus', label: 'Academic status', width: '150px' },
-            { key: 'result', label: 'Result', width: '90px' },
-            { key: 'sponsor', label: 'Sponsor', width: '150px' },
-            { key: 'actions', label: <span className="ui-srOnly">Actions</span>, width: '88px', align: 'right' },
-          ]}
-          rows={rows}
-          onRowClick={(index) => setSelected(students[index] ?? null)}
-          rowClassName={(index) => {
-            const student = students[index];
-            return student && checked.includes(student.student_id) ? 'isSelected' : '';
-          }}
-          footer={
-            total > 0 ? (
-              <Pagination
-                total={total}
-                page={page}
-                pageSize={pageSize}
-                onChange={setPage}
-                onPageSizeChange={(nextPageSize) => {
-                  setPageSize(nextPageSize);
-                  setPage(1);
-                }}
-              />
-            ) : null
-          }
-        />
+        <div className="ui-onlyWide">
+          <DataTable
+            loading={loading}
+            loadingRowCount={Math.min(pageSize, 10)}
+            emptyText={
+              unavailable
+                ? "Student records couldn't be loaded."
+                : activeFilterCount || applied.search
+                  ? 'No students match these filters.'
+                  : 'No students yet. Add your first student to get started.'
+            }
+            emptyAction={
+              unavailable ? null : activeFilterCount || applied.search ? (
+                <Button size="sm" variant="secondary" type="button" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              ) : (
+                <Button size="sm" type="button" onClick={() => nav('/students/add')}>
+                  <FiPlus /> Add student
+                </Button>
+              )
+            }
+            columns={[
+              {
+                key: 'id',
+                label: (
+                  <div className="ui-checkCell">
+                    <input
+                      aria-label="Select all on this page"
+                      type="checkbox"
+                      checked={allPageChecked && pageIds.length > 0}
+                      onChange={togglePage}
+                    />
+                    {sortHeader('ID', 'student_id')}
+                  </div>
+                ),
+                width: '96px',
+              },
+              { key: 'student', label: sortHeader('Student', 'student_name'), width: '230px' },
+              { key: 'age', label: sortHeader('Age', 'age'), width: '76px' },
+              { key: 'grade', label: sortHeader('Class', 'class_name'), width: '84px' },
+              { key: 'school', label: 'School', width: '220px' },
+              { key: 'guardian', label: 'Guardian', width: '180px' },
+              { key: 'orphan', label: 'Family status', width: '140px' },
+              { key: 'acadStatus', label: 'Academic status', width: '150px' },
+              { key: 'result', label: 'Result', width: '90px' },
+              { key: 'sponsor', label: 'Sponsor', width: '150px' },
+              { key: 'actions', label: <span className="ui-srOnly">Actions</span>, width: '88px', align: 'right' },
+            ]}
+            rows={rows}
+            onRowClick={(index) => setSelected(students[index] ?? null)}
+            rowClassName={(index) => {
+              const student = students[index];
+              return student && checked.includes(student.student_id) ? 'isSelected' : '';
+            }}
+            footer={
+              total > 0 ? (
+                <Pagination
+                  total={total}
+                  page={page}
+                  pageSize={pageSize}
+                  onChange={setPage}
+                  onPageSizeChange={(nextPageSize) => {
+                    setPageSize(nextPageSize);
+                    setPage(1);
+                  }}
+                />
+              ) : null
+            }
+          />
+        </div>
+
+        {/* Phones: one row per student with the fields people scan for, instead of a sideways-scrolling table */}
+        <ul className="ui-recordList ui-onlyNarrow" aria-label="Student records">
+          {loading
+            ? Array.from({ length: 4 }, (_, i) => (
+                <li className="ui-recordItem" key={`sk-${i}`} aria-hidden="true">
+                  <div className="ui-recordMain">
+                    <Skeleton width="60%" height={14} />
+                    <Skeleton width="85%" height={12} />
+                  </div>
+                </li>
+              ))
+            : students.map((s) => {
+                const isChecked = checked.includes(s.student_id);
+                const sponsorName = getSponsorDisplayName(s);
+                return (
+                  <li className={`ui-recordItem${isChecked ? ' isSelected' : ''}`} key={s.student_id}>
+                    <input
+                      aria-label={`Select ${s.full_name}`}
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggle(s.student_id)}
+                    />
+                    <div className="ui-recordMain">
+                      <CellMain
+                        avatar={<StudentPhoto name={s.full_name} src={s.image_url} size="sm" />}
+                        title={s.full_name || 'Unnamed student'}
+                        sub={[`#${s.student_id}`, s.class_id ? `Class ${s.class_id}` : null, s.sch_name]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        onTitleClick={() => setSelected(s)}
+                      />
+                      <div className="ui-recordTags">
+                        <Tag tone={academicStatusTone(s.status)} dot>
+                          {academicStatusLabel(s.status)}
+                        </Tag>
+                        {s.annualResult ? (
+                          <Tag tone={s.annualResult === 'PASS' ? 'green' : 'red'}>
+                            {s.annualResult === 'PASS' ? 'Pass' : 'Fail'}
+                          </Tag>
+                        ) : null}
+                        {s.sponsor_id ? (
+                          <button type="button" className="ui-cellLink" onClick={() => openSponsor(s.sponsor_id!)}>
+                            {sponsorName ?? 'View sponsor'}
+                          </button>
+                        ) : (
+                          <span className="ui-muted">No sponsor</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="ui-rowActions">
+                      <IconButton label={`Edit ${s.full_name}`} onClick={() => nav(`/students/edit/${s.student_id}`)}>
+                        <FiEdit2 />
+                      </IconButton>
+                      <IconButton
+                        label={`Remove ${s.full_name}`}
+                        tone="danger"
+                        onClick={() => setSingleDelete(s.student_id)}
+                      >
+                        <FiTrash2 />
+                      </IconButton>
+                    </div>
+                  </li>
+                );
+              })}
+        </ul>
+        {!loading && !students.length ? (
+          <div className="ui-onlyNarrow" style={{ justifyContent: 'center' }}>
+            <EmptyState
+              icon={<FiInbox />}
+              text={
+                unavailable
+                  ? "Student records couldn't be loaded."
+                  : activeFilterCount || applied.search
+                    ? 'No students match these filters.'
+                    : 'No students yet.'
+              }
+            />
+          </div>
+        ) : null}
+        {total > 0 ? (
+          <div className="ui-tableFooter ui-onlyNarrow">
+            <Pagination
+              total={total}
+              page={page}
+              pageSize={pageSize}
+              onChange={setPage}
+              onPageSizeChange={(nextPageSize) => {
+                setPageSize(nextPageSize);
+                setPage(1);
+              }}
+            />
+          </div>
+        ) : null}
       </section>
 
       <StudentDetailModal student={selected} onClose={() => setSelected(null)} />

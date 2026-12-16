@@ -11,7 +11,6 @@ import type { StudentView, SponsorView, StudentSponsor } from '../../types';
 import type { ReminderDto } from '../../api/remindersApi';
 import './StudentDashboard.css';
 import { FiCalendar, FiUser, FiUsers } from 'react-icons/fi';
-import { LuMessageSquare } from 'react-icons/lu';
 
 function isUpcoming(dateStr: string) {
   const d = new Date(dateStr);
@@ -33,6 +32,9 @@ export default function StudentDashboard() {
   const [sponsorDetail, setSponsorDetail] = useState<SponsorView | null>(null);
   const [events, setEvents] = useState<ReminderDto[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed lookup is not the same as "no sponsor" or "no events": track it so the page can say so.
+  const [sponsorFailed, setSponsorFailed] = useState(false);
+  const [eventsFailed, setEventsFailed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -44,14 +46,23 @@ export default function StudentDashboard() {
         if (!data) { setLoading(false); return; }
         setProfile(data);
 
-        const sp = await getStudentSponsorAssignment(data.student_id).catch(() => null);
+        const sp = await getStudentSponsorAssignment(data.student_id).catch(() => {
+          setSponsorFailed(true);
+          return null;
+        });
         setSponsorAssign(sp);
         if (sp) {
-          const sd = await getSponsorById(sp.spn_id).catch(() => undefined);
+          const sd = await getSponsorById(sp.spn_id).catch(() => {
+            setSponsorFailed(true);
+            return undefined;
+          });
           setSponsorDetail(sd ?? null);
         }
 
-        const myEvents = await getStudentReminders(data.student_id).catch(() => []);
+        const myEvents = await getStudentReminders(data.student_id).catch(() => {
+          setEventsFailed(true);
+          return [] as ReminderDto[];
+        });
         setEvents(
           myEvents
             .filter(r => isUpcoming(r.eventDate))
@@ -125,12 +136,12 @@ export default function StudentDashboard() {
           <div className="sdSummaryBody">
             <span className="sdSummaryLabel">Sponsor</span>
             <span className="sdSummaryValue">
-              {isAssigned ? sponsorDetail!.sponsorName : 'Not assigned'}
+              {sponsorFailed ? "Couldn't load" : isAssigned ? sponsorDetail!.sponsorName : 'Not assigned'}
             </span>
           </div>
-          <Badge variant={isAssigned ? 'success' : 'inactive'}>
-            {isAssigned ? 'Assigned' : 'None'}
-          </Badge>
+          {sponsorFailed ? null : (
+            <Badge variant={isAssigned ? 'success' : 'inactive'}>{isAssigned ? 'Assigned' : 'None'}</Badge>
+          )}
         </div>
 
         <div className="sdSummaryCard">
@@ -139,22 +150,15 @@ export default function StudentDashboard() {
           </div>
           <div className="sdSummaryBody">
             <span className="sdSummaryLabel">Upcoming Events</span>
-            <span className="sdSummaryValue">{events.length} event{events.length !== 1 ? 's' : ''}</span>
+            <span className="sdSummaryValue">
+              {eventsFailed ? "Couldn't load" : `${events.length} event${events.length !== 1 ? 's' : ''}`}
+            </span>
           </div>
-          <Badge variant={events.length > 0 ? 'active' : 'inactive'}>
-            {events.length > 0 ? 'Coming up' : 'None'}
-          </Badge>
-        </div>
-
-        <div className="sdSummaryCard">
-          <div className="sdSummaryIcon sdSummaryIconMsg">
-            <LuMessageSquare/>
-          </div>
-          <div className="sdSummaryBody">
-            <span className="sdSummaryLabel">Messages</span>
-            <span className="sdSummaryValue">No new messages</span>
-          </div>
-          <Badge variant="inactive">Inbox</Badge>
+          {eventsFailed ? null : (
+            <Badge variant={events.length > 0 ? 'active' : 'inactive'}>
+              {events.length > 0 ? 'Coming up' : 'None'}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -240,6 +244,7 @@ export default function StudentDashboard() {
                       className={`sdCarouselDot ${idx === activeIndex ? 'active' : ''}`}
                       onClick={() => goTo(idx)}
                       aria-label={`Go to event ${idx + 1}`}
+                      aria-current={idx === activeIndex ? 'true' : undefined}
                     />
                   ))}
                 </div>
@@ -266,7 +271,7 @@ export default function StudentDashboard() {
                 <line x1="8" y1="2" x2="8" y2="6" />
                 <line x1="3" y1="10" x2="21" y2="10" />
               </svg>
-              <p>No upcoming events available.</p>
+              <p>{eventsFailed ? "Events couldn't be loaded right now. Please try again later." : 'No upcoming events.'}</p>
             </div>
           </div>
         </div>
@@ -323,7 +328,7 @@ export default function StudentDashboard() {
                   <span className="sdFieldValue">{[profile.vil_name, profile.mndl_name, profile.dist_name, profile.st_name].filter(Boolean).join(', ') || '-'}</span>
                 </div>
                 <div className="sdProfileField">
-                  <span className="sdFieldLabel">Status</span>
+                  <span className="sdFieldLabel">Family status</span>
                   <span className="sdFieldValue">
                     {profile.orphan_status ? (
                       <Badge variant={profile.orphan_status === 'Orphan' ? 'inactive' : 'active'}>
@@ -372,24 +377,14 @@ export default function StudentDashboard() {
                     <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
                     <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                   </svg>
-                  <p>No sponsor assigned yet.</p>
+                  <p>
+                    {sponsorFailed
+                      ? "Your sponsor details couldn't be loaded right now. Please try again later."
+                      : 'No sponsor assigned yet.'}
+                  </p>
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ─── E. Messages ─── */}
-      <div className="sdCard">
-        <div className="sdCardHeader">
-          <LuMessageSquare/>
-          Messages
-        </div>
-        <div className="sdCardBody">
-          <div className="sdEmptyState">
-            <LuMessageSquare size={18}/>
-            <p>No messages yet.</p>
           </div>
         </div>
       </div>

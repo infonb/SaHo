@@ -179,7 +179,10 @@ export default function ViewEvents() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reminders, setReminders] = useState<ReminderDto[]>([]);
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
+  // Phones open in Cards view: the table needs more width than a phone has. Either view can still be chosen.
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches ? 'cards' : 'table',
+  );
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = new Date();
@@ -277,7 +280,7 @@ export default function ViewEvents() {
       const data = await getReminders(apiFilters);
       setReminders(data.filter((reminder) => reminderMatchesStatusFilter(reminder, statusFilter)));
     } catch {
-      setError('Unable to load events from the database.');
+      setError("We couldn't load events. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -575,13 +578,14 @@ export default function ViewEvents() {
         }
       />
 
-      <StatGrid label="Event summary">
+      <StatGrid label="Event summary" compact>
         <StatCard
           icon={<FiCalendar />}
           label="All events"
           value={filteredEvents.length}
           note="Matching current filters"
           loading={loading}
+          unavailable={Boolean(error)}
           onClick={() => setStatusView('all')}
 
           actionLabel="Show all events"
@@ -592,6 +596,7 @@ export default function ViewEvents() {
           value={upcomingCount}
           note="Scheduled ahead"
           loading={loading}
+          unavailable={Boolean(error)}
           onClick={() => toggleStatusView('upcoming')}
           actionLabel="Show upcoming events"
         />
@@ -601,6 +606,7 @@ export default function ViewEvents() {
           value={ongoingCount}
           note="Happening today"
           loading={loading}
+          unavailable={Boolean(error)}
           onClick={() => toggleStatusView('ongoing')}
           actionLabel="Show today's events"
         />
@@ -610,6 +616,7 @@ export default function ViewEvents() {
           value={completedCount}
           note="Already held"
           loading={loading}
+          unavailable={Boolean(error)}
           onClick={() => toggleStatusView('completed')}
           actionLabel="Show completed events"
         />
@@ -619,6 +626,7 @@ export default function ViewEvents() {
           value={cancelledCount}
           note="Called off"
           loading={loading}
+          unavailable={Boolean(error)}
           onClick={() => toggleStatusView('cancelled')}
           actionLabel="Show cancelled events"
         />
@@ -763,8 +771,9 @@ export default function ViewEvents() {
                             className={`ui-calendarEvent is-${event.status}`}
                             onClick={() => handleView(event.id)}
                             title={event.title}
+                            aria-label={`${event.title || 'Untitled event'}, ${STATUS_META[event.status].label}`}
                           >
-                            {event.title}
+                            <span className="ui-calendarEventText">{event.title}</span>
                           </button>
                         ))}
                         {dayEvents.length > 2 ? (
@@ -783,7 +792,13 @@ export default function ViewEvents() {
           <header className="ui-cardHead">
             <div className="ui-cardTitle">
               <h2>{statusLabel ? `${statusLabel} events` : 'Coming up'}</h2>
-              <p>{loading ? 'Loading…' : `${agenda.length} event${agenda.length === 1 ? '' : 's'}`}</p>
+              <p>
+                {loading
+                  ? 'Loading…'
+                  : error
+                    ? 'Not available right now'
+                    : `${agenda.length} event${agenda.length === 1 ? '' : 's'}`}
+              </p>
             </div>
             {statusView !== 'all' ? (
               <button type="button" className="ui-textBtn" onClick={() => setStatusView('all')}>
@@ -821,11 +836,19 @@ export default function ViewEvents() {
             ) : (
               <EmptyState
                 icon={<FiCalendar />}
-                text={statusLabel ? `No ${statusLabel.toLowerCase()} events.` : 'Nothing scheduled yet.'}
+                text={
+                  error
+                    ? "Events couldn't be loaded."
+                    : statusLabel
+                      ? `No ${statusLabel.toLowerCase()} events.`
+                      : 'Nothing scheduled yet.'
+                }
                 action={
-                  <Button size="sm" variant="secondary" type="button" onClick={() => navigate('/reminders/create')}>
-                    <FiPlus /> Create event
-                  </Button>
+                  error ? null : (
+                    <Button size="sm" variant="secondary" type="button" onClick={() => navigate('/reminders/create')}>
+                      <FiPlus /> Create event
+                    </Button>
+                  )
                 }
               />
             )}
@@ -836,7 +859,7 @@ export default function ViewEvents() {
       <section className="ui-card">
         <RecordsHeader
           title={statusLabel ? `${statusLabel} events` : 'All events'}
-          count={sortedEvents.length}
+          count={error ? undefined : sortedEvents.length}
           actions={
             <SegmentedControl
               label="View as"
@@ -872,7 +895,10 @@ export default function ViewEvents() {
               ))}
             </div>
           ) : sortedEvents.length === 0 ? (
-            <EmptyState icon={<FiCalendar />} text="No events match these filters." />
+            <EmptyState
+              icon={<FiCalendar />}
+              text={error ? "Events couldn't be loaded." : 'No events match these filters.'}
+            />
           ) : (
             <>
               <div className="ui-cardGrid">
@@ -923,11 +949,19 @@ export default function ViewEvents() {
         ) : (
           <DataTable
             loading={loading}
-            emptyText={statusLabel ? `No ${statusLabel.toLowerCase()} events.` : 'No events match these filters.'}
+            emptyText={
+              error
+                ? "Events couldn't be loaded."
+                : statusLabel
+                  ? `No ${statusLabel.toLowerCase()} events.`
+                  : 'No events match these filters.'
+            }
             emptyAction={
-              <Button size="sm" variant="secondary" type="button" onClick={() => navigate('/reminders/create')}>
-                <FiPlus /> Create event
-              </Button>
+              error ? null : (
+                <Button size="sm" variant="secondary" type="button" onClick={() => navigate('/reminders/create')}>
+                  <FiPlus /> Create event
+                </Button>
+              )
             }
             columns={[
               { key: 'date', label: 'Date', width: '200px' },

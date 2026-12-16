@@ -110,19 +110,20 @@ export default function ImportModal({ open, onClose }: ImportModalProps) {
           &nbsp;Download Template
         </button>
 
-        <div
+        {/* A label around a visually hidden (not `hidden`) file input: clicking anywhere opens the picker,
+            and keyboard users can Tab to the input and press Enter or Space. */}
+        <label
           className={`import-drop-zone ${dragOver ? 'drag-over' : ''} ${file ? 'has-file' : ''}`}
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
         >
           <input
             ref={fileInputRef}
             type="file"
             accept=".xlsx,.xls"
             onChange={handleFileSelect}
-            hidden
+            className="ui-srOnly"
           />
           {file ? (
             <div className="import-file-info">
@@ -137,7 +138,7 @@ export default function ImportModal({ open, onClose }: ImportModalProps) {
               <p className="import-drop-hint">Supports .xlsx files</p>
             </div>
           )}
-        </div>
+        </label>
 
         {importButton}
 

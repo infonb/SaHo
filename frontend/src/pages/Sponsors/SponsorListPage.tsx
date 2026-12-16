@@ -77,7 +77,10 @@ export default function SponsorListPage() {
   const [globalSelection, setGlobalSelection] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [singleDelete, setSingleDelete] = useState<number | null>(null);
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
+  // Phones open in Cards view: the table needs more width than a phone has. Either view can still be chosen.
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches ? 'cards' : 'table',
+  );
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'ASC' | 'DESC' | null>(null);
   const [openFilter, setOpenFilter] = useState<string | null>(null);
@@ -325,13 +328,14 @@ export default function SponsorListPage() {
         }
       />
 
-      <StatGrid label="Sponsor summary">
+      <StatGrid label="Sponsor summary" compact>
         <StatCard
           icon={<FiUsers />}
           label="Total sponsors"
           value={formatCount(totalSponsors)}
           note="Matching current filters"
           loading={loading}
+          unavailable={Boolean(error)}
         />
         <StatCard
           icon={<FiUserCheck />}
@@ -339,6 +343,7 @@ export default function SponsorListPage() {
           value={formatCount(activeSponsors)}
           note={`${formatCount(Math.max(0, totalSponsors - activeSponsors))} inactive`}
           loading={loading}
+          unavailable={Boolean(error)}
         />
         <StatCard
           icon={<FiHeart />}
@@ -346,6 +351,7 @@ export default function SponsorListPage() {
           value={formatCount(totalStudentsSponsored)}
           note="Across all sponsors"
           loading={loading}
+          unavailable={Boolean(error)}
         />
       </StatGrid>
 
@@ -430,7 +436,7 @@ export default function SponsorListPage() {
       <section className="ui-card">
         <RecordsHeader
           title="Sponsor records"
-          count={totalSponsors}
+          count={error ? undefined : totalSponsors}
           actions={
             <SegmentedControl
               label="View as"
@@ -503,7 +509,13 @@ export default function SponsorListPage() {
           ) : sortedItems.length === 0 ? (
             <EmptyState
               icon={<FiUsers />}
-              text={activeFilterCount || applied.search ? 'No sponsors match these filters.' : 'No sponsors yet.'}
+              text={
+                error
+                  ? "Sponsor records couldn't be loaded."
+                  : activeFilterCount || applied.search
+                    ? 'No sponsors match these filters.'
+                    : 'No sponsors yet.'
+              }
             />
           ) : (
             <>
@@ -557,12 +569,14 @@ export default function SponsorListPage() {
           <DataTable
             loading={loading}
             emptyText={
-              activeFilterCount || applied.search
-                ? 'No sponsors match these filters.'
-                : 'No sponsors yet. Add your first sponsor to get started.'
+              error
+                ? "Sponsor records couldn't be loaded."
+                : activeFilterCount || applied.search
+                  ? 'No sponsors match these filters.'
+                  : 'No sponsors yet. Add your first sponsor to get started.'
             }
             emptyAction={
-              activeFilterCount || applied.search ? (
+              error ? null : activeFilterCount || applied.search ? (
                 <Button size="sm" variant="secondary" type="button" onClick={clearFilters}>
                   Clear filters
                 </Button>

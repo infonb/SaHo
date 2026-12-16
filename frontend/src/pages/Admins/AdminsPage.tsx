@@ -174,11 +174,12 @@ export default function AdminsPage() {
         }
       />
 
-      <StatGrid label="Access summary">
+      <StatGrid label="Access summary" compact>
         <StatCard
           icon={<FiUsers />}
           label="Total users"
           loading={loading}
+          unavailable={Boolean(loadError)}
           value={adminCount}
           note="With access to SaHo"
         />
@@ -186,6 +187,7 @@ export default function AdminsPage() {
           icon={<FiShield />}
           label="Admins"
           loading={loading}
+          unavailable={Boolean(loadError)}
           value={admins.length - volunteerCount}
           note="Full access"
         />
@@ -194,6 +196,7 @@ export default function AdminsPage() {
           tone="earth"
           label="Volunteers"
           loading={loading}
+          unavailable={Boolean(loadError)}
           value={volunteerCount}
           note="Limited access"
         />
@@ -212,7 +215,7 @@ export default function AdminsPage() {
       ) : null}
 
       <section className="ui-card">
-        <RecordsHeader title="Users" count={admins.length} />
+        <RecordsHeader title="Users" count={loadError ? undefined : admins.length} />
         <DataTable
           columns={[
             { key: 'e', label: 'User' },
@@ -222,11 +225,13 @@ export default function AdminsPage() {
           ]}
           rows={rows}
           loading={loading}
-          emptyText="No users yet."
+          emptyText={loadError ? "The user list couldn't be loaded." : 'No users yet.'}
           emptyAction={
-            <Button size="sm" onClick={startAdd}>
-              <FiPlus /> Add user
-            </Button>
+            loadError ? null : (
+              <Button size="sm" onClick={startAdd}>
+                <FiPlus /> Add user
+              </Button>
+            )
           }
         />
       </section>
