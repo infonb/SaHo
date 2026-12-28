@@ -22,9 +22,9 @@ public class DashboardDataDto {
     @JsonAlias("student_summary")
     private StudentSummaryDto studentSummary;
 
-    @JsonProperty("villageSummary")
-    @JsonAlias("village_summary")
-    private VillageSummaryDto villageSummary;
+    @JsonProperty("locationSummary")
+    @JsonAlias("location_summary")
+    private LocationSummaryDto locationSummary;
 
     @JsonProperty("studentCategory")
     @JsonAlias("student_category")
@@ -54,8 +54,8 @@ public class DashboardDataDto {
     }
 
     @Data @Builder @NoArgsConstructor @AllArgsConstructor @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class VillageSummaryDto {
-        @JsonProperty("totalVillages") @JsonAlias("total_villages") private Integer totalVillages;
+    public static class LocationSummaryDto {
+        @JsonProperty("totalSchools") @JsonAlias("total_schools") private Integer totalSchools;
         @JsonProperty("totalMandals")  @JsonAlias("total_mandals")  private Integer totalMandals;
         @JsonProperty("totalDistricts") @JsonAlias("total_districts") private Integer totalDistricts;
     }

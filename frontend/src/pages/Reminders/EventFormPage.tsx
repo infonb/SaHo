@@ -15,7 +15,7 @@ import {
 } from '../../components/form';
 import { PhotoPicker } from '../../components/form/PhotoPicker';
 import { Tag } from '../../components/ui';
-import { getDistricts, getMandals, getSchools, getStates, getVillages } from '../../api/locationApi';
+import { getDistricts, getMandals, getSchoolsByMandal, getStates } from '../../api/locationApi';
 import { getClasses } from '../../api/masterApi';
 import { createReminder, getReminderById, getReminders, updateReminder, type ReminderDto } from '../../api/remindersApi';
 import { useAuth } from '../../context/AuthContext';
@@ -44,7 +44,6 @@ type EventLocationOptions = {
   states?: any[];
   districts?: any[];
   mandals?: any[];
-  villages?: any[];
   schools?: any[];
   classes?: any[];
 };
@@ -165,7 +164,7 @@ function formatEventName(value: string) {
     .replace(/[A-Za-z]+/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
 }
 
-type LocationKey = 'stIdCsv' | 'distIdsCsv' | 'mndlIdsCsv' | 'vilIdsCsv' | 'schIdsCsv' | 'classIdsCsv';
+type LocationKey = 'stIdCsv' | 'distIdsCsv' | 'mndlIdsCsv' | 'schIdsCsv' | 'classIdsCsv';
 type Option = { id: number; name: string };
 
 const isoDate = (date: Date) => {
@@ -214,7 +213,6 @@ export default function EventFormPage({
   const [states, setStates] = useState<{ id: number; name: string }[]>([]);
   const [districts, setDistricts] = useState<{ id: number; name: string }[]>([]);
   const [mandals, setMandals] = useState<{ id: number; name: string }[]>([]);
-  const [villages, setVillages] = useState<{ id: number; name: string }[]>([]);
   const [schools, setSchools] = useState<{ id: number; name: string }[]>([]);
   const [classes, setClassesState] = useState<{ id: number; name: string }[]>([]);
   const [selectedBannerFile, setSelectedBannerFile] = useState<File | Blob | null>(null);
@@ -261,9 +259,6 @@ export default function EventFormPage({
       }
       if (key === 'mndlIdsCsv') {
         return { ...current, mndlIdsCsv: csv, vilIdsCsv: '', schIdsCsv: '' };
-      }
-      if (key === 'vilIdsCsv') {
-        return { ...current, vilIdsCsv: csv, schIdsCsv: '' };
       }
       return { ...current, [key]: csv };
     });
@@ -392,12 +387,6 @@ export default function EventFormPage({
         .map((item) => mapLocationOption(item, ['id', 'mndlId', 'mndl_id'], ['name', 'mndlName', 'mndl_name']))
         .filter(Boolean) as { id: number; name: string }[]),
     ]);
-    const nextVillages = uniqueOptions([
-      ...villages,
-      ...((locationOptions.villages ?? [])
-        .map((item) => mapLocationOption(item, ['id', 'vilId', 'vil_id'], ['name', 'vilName', 'vil_name']))
-        .filter(Boolean) as { id: number; name: string }[]),
-    ]);
     const nextSchools = uniqueOptions([
       ...schools,
       ...((locationOptions.schools ?? [])
@@ -414,7 +403,6 @@ export default function EventFormPage({
     setStates(nextStates);
     setDistricts(nextDistricts);
     setMandals(nextMandals);
-    setVillages(nextVillages);
     setSchools(nextSchools);
     setClassesState(nextClasses);
   }, [isView, locationOptions]);
@@ -428,7 +416,6 @@ export default function EventFormPage({
   const loadDistrictsFn = async (stateIds: number[]) => {
     setDistricts([]);
     setMandals([]);
-    setVillages([]);
     setSchools([]);
     if (!stateIds.length) return;
     try {
@@ -447,7 +434,6 @@ export default function EventFormPage({
 
   const loadMandalsFn = async (districtIds: number[]) => {
     setMandals([]);
-    setVillages([]);
     setSchools([]);
     if (!districtIds.length) return;
     try {
@@ -464,29 +450,11 @@ export default function EventFormPage({
     }
   };
 
-  const loadVillagesFn = async (mandalIds: number[]) => {
-    setVillages([]);
+  const loadSchoolsFn = async (mandalIds: number[]) => {
     setSchools([]);
     if (!mandalIds.length) return;
     try {
-      const results = await Promise.all(mandalIds.map((id) => getVillages(id)));
-      const map = new Map<number, string>();
-      results.flat().forEach((item: any) => {
-        const id = item.vilId ?? item.vil_id;
-        const name = item.vilName ?? item.vil_name;
-        if (id && name) map.set(id, name);
-      });
-      setVillages(Array.from(map, ([id, name]) => ({ id, name })));
-    } catch {
-      toast('Unable to load villages.', 'error');
-    }
-  };
-
-  const loadSchoolsFn = async (villageIds: number[]) => {
-    setSchools([]);
-    if (!villageIds.length) return;
-    try {
-      const results = await Promise.all(villageIds.map((id) => getSchools(id)));
+      const results = await Promise.all(mandalIds.map((id) => getSchoolsByMandal(id)));
       const map = new Map<number, string>();
       results.flat().forEach((item: any) => {
         const id = item.schId ?? item.sch_id;
@@ -502,7 +470,6 @@ export default function EventFormPage({
   const stIdArray = parseCsv(form.stIdCsv);
   const distIdArray = parseCsv(form.distIdsCsv);
   const mndlIdArray = parseCsv(form.mndlIdsCsv);
-  const vilIdArray = parseCsv(form.vilIdsCsv);
 
   useEffect(() => {
     if ((isView || isEdit) && !stIdArray.length) return;
@@ -516,25 +483,13 @@ export default function EventFormPage({
 
   useEffect(() => {
     if ((isView || isEdit) && !mndlIdArray.length) return;
-    void loadVillagesFn(mndlIdArray);
+    void loadSchoolsFn(mndlIdArray);
   }, [form.mndlIdsCsv, isView, isEdit]);
-
-  useEffect(() => {
-    if ((isView || isEdit) && !vilIdArray.length) return;
-    void loadSchoolsFn(vilIdArray);
-  }, [form.vilIdsCsv, isView, isEdit]);
 
   useEffect(() => {
     if ((!isView && !isEdit) || metaLoading || loading) return;
 
-    const resolveKey = [
-      form.stIdCsv,
-      form.distIdsCsv,
-      form.mndlIdsCsv,
-      form.vilIdsCsv,
-      form.schIdsCsv,
-      states.map((item) => item.id).join(','),
-    ].join('|');
+    const resolveKey = [form.stIdCsv, form.distIdsCsv, form.mndlIdsCsv, form.schIdsCsv, states.map((item) => item.id).join(',')].join('|');
     if (locationResolveKey.current === resolveKey) return;
     locationResolveKey.current = resolveKey;
 
@@ -546,22 +501,18 @@ export default function EventFormPage({
         const wantedStates = parseCsv(form.stIdCsv);
         const wantedDistricts = parseCsv(form.distIdsCsv);
         const wantedMandals = parseCsv(form.mndlIdsCsv);
-        const wantedVillages = parseCsv(form.vilIdsCsv);
         const wantedSchools = parseCsv(form.schIdsCsv);
 
         const districtToState = new Map<number, number>();
         const mandalToDistrict = new Map<number, number>();
-        const villageToMandal = new Map<number, number>();
-        const schoolToVillage = new Map<number, number>();
+        const schoolToMandal = new Map<number, number>();
 
         let nextDistricts = districts;
         const needsDistricts = Boolean(
           states.length &&
           (!nextDistricts.length ||
             hasMissing(wantedDistricts, nextDistricts) ||
-            wantedMandals.length ||
-            wantedVillages.length ||
-            wantedSchools.length),
+            wantedMandals.length || wantedSchools.length),
         );
         if (needsDistricts) {
           const districtResults = await Promise.all(states.map((state) => getDistricts(state.id)));
@@ -586,9 +537,7 @@ export default function EventFormPage({
         const needsMandals = Boolean(
           nextDistricts.length &&
           (!nextMandals.length ||
-            hasMissing(wantedMandals, nextMandals) ||
-            wantedVillages.length ||
-            wantedSchools.length),
+            hasMissing(wantedMandals, nextMandals) || wantedSchools.length),
         );
         if (needsMandals) {
           const districtIds = uniqueOptions(nextDistricts).map((district) => district.id);
@@ -610,40 +559,15 @@ export default function EventFormPage({
           setMandals(nextMandals);
         }
 
-        let nextVillages = villages;
-        const needsVillages = Boolean(
-          nextMandals.length &&
-          (!nextVillages.length || hasMissing(wantedVillages, nextVillages) || wantedSchools.length),
-        );
-        if (needsVillages) {
-          const mandalIds = uniqueOptions(nextMandals).map((mandal) => mandal.id);
-          const villageResults = await Promise.all(mandalIds.map((mandalId) => getVillages(mandalId)));
-          villageResults.flat().forEach((item: any) => {
-            const villageId = Number(item?.vilId ?? item?.vil_id);
-            const mandalId = Number(item?.mndlId ?? item?.mndl_id);
-            if (villageId && mandalId) villageToMandal.set(villageId, mandalId);
-          });
-          nextVillages = uniqueOptions([
-            ...nextVillages,
-            ...(villageResults
-              .flat()
-              .map((item: any) => mapLocationOption(item, ['id', 'vilId', 'vil_id'], ['name', 'vilName', 'vil_name']))
-              .filter(Boolean) as { id: number; name: string }[]),
-          ]);
-          setVillages(nextVillages);
-        }
-
         let nextSchools = schools;
-        const needsSchools = Boolean(
-          nextVillages.length && (!nextSchools.length || hasMissing(wantedSchools, nextSchools)),
-        );
+        const needsSchools = Boolean(nextMandals.length && (!nextSchools.length || hasMissing(wantedSchools, nextSchools)));
         if (needsSchools) {
-          const villageIds = uniqueOptions(nextVillages).map((village) => village.id);
-          const schoolResults = await Promise.all(villageIds.map((villageId) => getSchools(villageId)));
+          const mandalIds = uniqueOptions(nextMandals).map((mandal) => mandal.id);
+          const schoolResults = await Promise.all(mandalIds.map((mandalId) => getSchoolsByMandal(mandalId)));
           schoolResults.flat().forEach((item: any) => {
             const schoolId = Number(item?.schId ?? item?.sch_id);
-            const villageId = Number(item?.vilId ?? item?.vil_id);
-            if (schoolId && villageId) schoolToVillage.set(schoolId, villageId);
+            const mandalId = Number(item?.mndlId ?? item?.mndl_id);
+            if (schoolId && mandalId) schoolToMandal.set(schoolId, mandalId);
           });
           nextSchools = uniqueOptions([
             ...nextSchools,
@@ -655,13 +579,9 @@ export default function EventFormPage({
           setSchools(nextSchools);
         }
 
-        const derivedVillageIds = [
-          ...wantedVillages,
-          ...(wantedSchools.map((schoolId) => schoolToVillage.get(schoolId)).filter(Boolean) as number[]),
-        ];
         const derivedMandalIds = [
           ...wantedMandals,
-          ...(derivedVillageIds.map((villageId) => villageToMandal.get(villageId)).filter(Boolean) as number[]),
+          ...(wantedSchools.map((schoolId) => schoolToMandal.get(schoolId)).filter(Boolean) as number[]),
         ];
         const derivedDistrictIds = [
           ...wantedDistricts,
@@ -677,7 +597,6 @@ export default function EventFormPage({
           stIdCsv: current.stIdCsv || csvFromIds(derivedStateIds),
           distIdsCsv: current.distIdsCsv || csvFromIds(derivedDistrictIds),
           mndlIdsCsv: current.mndlIdsCsv || csvFromIds(derivedMandalIds),
-          vilIdsCsv: current.vilIdsCsv || csvFromIds(derivedVillageIds),
         }));
       } catch (error) {
         console.error('[EventFormPage] Unable to resolve location names for view mode', error);
@@ -693,7 +612,6 @@ export default function EventFormPage({
     form.stIdCsv,
     form.distIdsCsv,
     form.mndlIdsCsv,
-    form.vilIdsCsv,
     form.schIdsCsv,
     states,
   ]);
@@ -881,7 +799,6 @@ export default function EventFormPage({
       optionNames(stIdArray, states),
       optionNames(distIdArray, districts),
       optionNames(mndlIdArray, mandals),
-      optionNames(vilIdArray, villages),
       optionNames(parseCsv(form.schIdsCsv), schools),
     ]
       .filter((value) => value && value !== '-')
@@ -1146,13 +1063,9 @@ export default function EventFormPage({
                 ids: distIdArray,
                 name: 'district',
               })}
-              {locationField('vilIdsCsv', 'Village', villages, vilIdArray, 'All villages', {
+              {locationField('schIdsCsv', 'School', schools, parseCsv(form.schIdsCsv), 'All schools', {
                 ids: mndlIdArray,
                 name: 'mandal',
-              })}
-              {locationField('schIdsCsv', 'School', schools, parseCsv(form.schIdsCsv), 'All schools', {
-                ids: vilIdArray,
-                name: 'village',
               })}
               {locationField('classIdsCsv', 'Class', classes, parseCsv(form.classIdsCsv), 'All classes')}
             </div>

@@ -22,7 +22,7 @@ import {
   Tag,
   type Tone,
 } from '../../components/ui';
-import { getDistricts, getMandals, getSchools, getStates, getVillages } from '../../api/locationApi';
+import { getDistricts, getMandals, getSchoolsByMandal, getStates } from '../../api/locationApi';
 import { cancelReminder, getReminders, type ReminderDto } from '../../api/remindersApi';
 import { usePagination } from '../../hooks/usePagination';
 import { useToast } from '../../hooks/useToast';
@@ -85,7 +85,6 @@ interface EventData {
   state: string;
   district: string;
   mandal: string;
-  village: string;
   school: string;
   status: EventStatus;
   imageUrl?: string | null;
@@ -116,7 +115,6 @@ interface EventFilters {
   stateId: string;
   districtId?: string;
   mandalId?: string;
-  villageId?: string;
   schId?: string;
   status?: string;
 }
@@ -167,7 +165,6 @@ const initialFilters: EventFilters = {
   stateId: '',
   districtId: '',
   mandalId: '',
-  villageId: '',
   schId: '',
   status: '',
 };
@@ -194,11 +191,9 @@ export default function ViewEvents() {
   const [states, setStates] = useState<any[]>([]);
   const [districts, setDistricts] = useState<any[]>([]);
   const [mandals, setMandals] = useState<any[]>([]);
-  const [villages, setVillages] = useState<any[]>([]);
   const [schools, setSchools] = useState<any[]>([]);
   const [displayDistricts, setDisplayDistricts] = useState<any[]>([]);
   const [displayMandals, setDisplayMandals] = useState<any[]>([]);
-  const [displayVillages, setDisplayVillages] = useState<any[]>([]);
 
   useEffect(() => {
     let mounted = true;
@@ -240,27 +235,16 @@ export default function ViewEvents() {
 
   useEffect(() => {
     if (!pending.mandalId) {
-      setVillages([]);
-      return;
-    }
-    const ids = csvValues(pending.mandalId).map(Number).filter(Boolean);
-    Promise.all(ids.map((id) => getVillages(id)))
-      .then((results) => setVillages(Array.from(new Map(results.flat().map((v) => [v.vilId ?? v.vil_id, v])).values())))
-      .catch(() => setVillages([]));
-  }, [pending.mandalId]);
-
-  useEffect(() => {
-    if (!pending.villageId) {
       setSchools([]);
       return;
     }
-    const ids = csvValues(pending.villageId).map(Number).filter(Boolean);
+    const ids = csvValues(pending.mandalId).map(Number).filter(Boolean);
     if (!ids.length) {
       setSchools([]);
       return;
     }
     let cancelled = false;
-    Promise.all(ids.map((id) => getSchools(id)))
+    Promise.all(ids.map((id) => getSchoolsByMandal(id)))
       .then((results) => {
         if (cancelled) return;
         setSchools(Array.from(new Map(results.flat().map((s) => [s.schId ?? s.sch_id, s])).values()));
@@ -271,7 +255,7 @@ export default function ViewEvents() {
     return () => {
       cancelled = true;
     };
-  }, [pending.villageId]);
+  }, [pending.mandalId]);
 
   const load = async (apiFilters?: import('../../api/remindersApi').ReminderFilterParams, statusFilter?: string) => {
     setLoading(true);
@@ -301,17 +285,14 @@ export default function ViewEvents() {
       try {
         const districtLists = await Promise.all(stateIds.map((id) => getDistricts(Number(id))));
         const mandalLists = await Promise.all(districtIds.map((id) => getMandals(Number(id))));
-        const villageLists = await Promise.all(mandalIds.map((id) => getVillages(Number(id))));
 
         if (!mounted) return;
         setDisplayDistricts(districtLists.flat());
         setDisplayMandals(mandalLists.flat());
-        setDisplayVillages(villageLists.flat());
       } catch {
         if (!mounted) return;
         setDisplayDistricts([]);
         setDisplayMandals([]);
-        setDisplayVillages([]);
       }
     };
 
@@ -320,7 +301,6 @@ export default function ViewEvents() {
     } else {
       setDisplayDistricts([]);
       setDisplayMandals([]);
-      setDisplayVillages([]);
     }
 
     return () => {
@@ -366,7 +346,6 @@ export default function ViewEvents() {
         state: r.stIdCsv ?? '',
         district: r.distIdsCsv ?? '',
         mandal: r.mndlIdsCsv ?? '',
-        village: r.vilIdsCsv ?? '',
         school: r.schIdsCsv ?? '',
         status: r.status === false ? 'cancelled' : inferStatus(r.eventDate),
         imageUrl: r.imageUrl ?? r.bannerImage ?? null,
@@ -406,16 +385,11 @@ export default function ViewEvents() {
       if (key === 'stateId') {
         newFilters.districtId = '';
         newFilters.mandalId = '';
-        newFilters.villageId = '';
         newFilters.schId = '';
       } else if (key === 'districtId') {
         newFilters.mandalId = '';
-        newFilters.villageId = '';
         newFilters.schId = '';
       } else if (key === 'mandalId') {
-        newFilters.villageId = '';
-        newFilters.schId = '';
-      } else if (key === 'villageId') {
         newFilters.schId = '';
       }
       return newFilters;
@@ -428,8 +402,8 @@ export default function ViewEvents() {
     if (pending.search) apiFilters.search = pending.search;
     if (pending.schId) {
       apiFilters.schIdsCsv = pending.schId;
-    } else if (pending.villageId) {
-      apiFilters.vilIdsCsv = pending.villageId;
+    } else if (pending.mandalId) {
+      apiFilters.mndlIdsCsv = pending.mandalId;
     } else if (pending.districtId) {
       apiFilters.distIdsCsv = pending.districtId;
     } else if (pending.stateId) {
@@ -460,10 +434,6 @@ export default function ViewEvents() {
   const mandalOptions: FilterOption[] = mandals.map((mandal: any) => ({
     value: String(mandal.mndlId ?? mandal.mndl_id),
     label: mandal.mndlName ?? mandal.mndl_name,
-  }));
-  const villageOptions: FilterOption[] = villages.map((village: any) => ({
-    value: String(village.vilId ?? village.vil_id),
-    label: village.vilName ?? village.vil_name,
   }));
   const schoolOptions: FilterOption[] = schools.map((school: any) => ({
     value: String(school.schId ?? school.sch_id),
@@ -549,7 +519,6 @@ export default function ViewEvents() {
     pending.stateId,
     pending.districtId,
     pending.mandalId,
-    pending.villageId,
     pending.schId,
     pending.status,
   ].filter(Boolean).length;
@@ -560,10 +529,9 @@ export default function ViewEvents() {
       states,
       districts: displayDistricts.length ? displayDistricts : districts,
       mandals: displayMandals.length ? displayMandals : mandals,
-      villages: displayVillages.length ? displayVillages : villages,
       schools,
     }),
-    [states, displayDistricts, districts, displayMandals, mandals, displayVillages, villages, schools],
+    [states, displayDistricts, districts, displayMandals, mandals, schools],
   );
 
   return (
@@ -686,17 +654,6 @@ export default function ViewEvents() {
           />
         ) : null}
         {pending.mandalId ? (
-          <MultiSelectFilter
-            filterKey="village"
-            label="Village"
-            value={pending.villageId ?? ''}
-            options={villageOptions}
-            openFilter={openFilter}
-            setOpenFilter={setOpenFilter}
-            onChange={(value) => handleFilterChange('villageId', value)}
-          />
-        ) : null}
-        {pending.villageId ? (
           <MultiSelectFilter
             filterKey="school"
             label="School"

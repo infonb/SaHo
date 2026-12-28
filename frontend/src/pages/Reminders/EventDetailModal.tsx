@@ -15,7 +15,6 @@ export default function EventDetailModal({
     states?: any[];
     districts?: any[];
     mandals?: any[];
-    villages?: any[];
     schools?: any[];
     classes?: any[];
   };

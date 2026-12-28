@@ -27,30 +27,13 @@ public class MasterDependencyCounter {
         return count("select count(*) from mandal_master where dist_id = :id and is_deleted = false", distId);
     }
 
-    public long villagesByMandal(Integer mndlId) {
-        return count("select count(*) from village_master where mndl_id = :id and is_deleted = false", mndlId);
-    }
-
-    public long schoolsByVillage(Integer vilId) {
-        return count("select count(*) from school_master where vil_id = :id and is_deleted = false", vilId);
-    }
-
     public long schoolsByMandal(Integer mndlId) {
-        return count("select count(*) from school_master sm "
-                + "join village_master vm on vm.vil_id = sm.vil_id and vm.is_deleted = false "
-                + "where vm.mndl_id = :id and sm.is_deleted = false", mndlId);
-    }
-
-    public long villagesByDistrict(Integer distId) {
-        return count("select count(*) from village_master vm "
-                + "join mandal_master mm on mm.mndl_id = vm.mndl_id and mm.is_deleted = false "
-                + "where mm.dist_id = :id and vm.is_deleted = false", distId);
+        return count("select count(*) from school_master where mndl_id = :id and is_deleted = false", mndlId);
     }
 
     public long schoolsByDistrict(Integer distId) {
         return count("select count(*) from school_master sm "
-                + "join village_master vm on vm.vil_id = sm.vil_id and vm.is_deleted = false "
-                + "join mandal_master mm on mm.mndl_id = vm.mndl_id and mm.is_deleted = false "
+                + "join mandal_master mm on mm.mndl_id = sm.mndl_id and mm.is_deleted = false "
                 + "where mm.dist_id = :id and sm.is_deleted = false", distId);
     }
 
@@ -58,50 +41,40 @@ public class MasterDependencyCounter {
         return count("select count(*) from class_master where course_id = :id and is_deleted = false", courseId);
     }
 
-    private static final String STUDENT_UNION =
-            "select count(*) from ("
-                    + " select distinct s.student_id from students s where %s and s.is_deleted = false "
-                    + " union "
-                    + " select distinct sa.student_id from student_academic sa where %s and sa.is_deleted = false"
-                    + ") x";
-
     public long studentsBySchool(Integer schId) {
-        return count(String.format(STUDENT_UNION, "s.sch_id = :id", "sa.school_id = :id"), schId);
+        return count("select count(distinct student_id) from student_academic where school_id = :id and is_deleted = false", schId);
     }
 
     public long studentsByClass(Integer classId) {
-        return count(String.format(STUDENT_UNION, "s.class_id = :id", "sa.class_id = :id"), classId);
+        return count("select count(distinct student_id) from student_academic where class_id = :id and is_deleted = false", classId);
     }
 
     public long studentsByAcademicYear(Integer ayId) {
-        return count(String.format(STUDENT_UNION, "s.academic_year_id = :id", "sa.academic_year_id = :id"), ayId);
+        return count("select count(distinct student_id) from student_academic where academic_year_id = :id and is_deleted = false", ayId);
     }
 
     public long studentsByCourse(Integer courseId) {
-        return count(String.format(STUDENT_UNION,
-                "s.class_id in (select cm.class_id from class_master cm where cm.course_id = :id and cm.is_deleted = false)",
-                "sa.class_id in (select cm.class_id from class_master cm where cm.course_id = :id and cm.is_deleted = false)"),
-                courseId);
+        return count("select count(distinct sa.student_id) from student_academic sa "
+                + "join class_master cm on cm.class_id = sa.class_id and cm.is_deleted = false "
+                + "where cm.course_id = :id and sa.is_deleted = false", courseId);
     }
 
     public long studentsByCaste(Integer casteId) {
         return count("select count(*) from students where caste_id = :id and is_deleted = false", casteId);
     }
 
-    public long studentsAtVillageChain(String whereCondition, Integer id) {
+    public long studentsAtLocationChain(String whereCondition, Integer id) {
         return count("select count(distinct sa.student_id) from student_academic sa "
                 + "join school_master sm on sm.sch_id = sa.school_id and sm.is_deleted = false "
-                + "join village_master vm on vm.vil_id = sm.vil_id and vm.is_deleted = false "
-                + "join mandal_master mm on mm.mndl_id = vm.mndl_id and mm.is_deleted = false "
+                + "join mandal_master mm on mm.mndl_id = sm.mndl_id and mm.is_deleted = false "
                 + "join district_master dm on dm.dist_id = mm.dist_id and dm.is_deleted = false "
                 + "join students s on s.student_id = sa.student_id and s.is_deleted = false "
                 + "where sa.is_deleted = false and " + whereCondition, id);
     }
 
-    public long studentsByState(Integer stId) { return studentsAtVillageChain("dm.st_id = :id", stId); }
-    public long studentsByDistrict(Integer distId) { return studentsAtVillageChain("dm.dist_id = :id", distId); }
-    public long studentsByMandal(Integer mndlId) { return studentsAtVillageChain("mm.mndl_id = :id", mndlId); }
-    public long studentsByVillage(Integer vilId) { return studentsAtVillageChain("vm.vil_id = :id", vilId); }
+    public long studentsByState(Integer stId) { return studentsAtLocationChain("dm.st_id = :id", stId); }
+    public long studentsByDistrict(Integer distId) { return studentsAtLocationChain("dm.dist_id = :id", distId); }
+    public long studentsByMandal(Integer mndlId) { return studentsAtLocationChain("mm.mndl_id = :id", mndlId); }
 
     public long guardiansByRelationship(Integer relationshipId) {
         return count("select count(*) from guardians where relationship_id = :id and is_deleted = false", relationshipId);
@@ -126,7 +99,6 @@ public class MasterDependencyCounter {
 
     public long remindersByDistrict(Integer distId) { return remindersByCsv("dist_ids_csv", distId); }
     public long remindersByMandal(Integer mndlId) { return remindersByCsv("mndl_ids_csv", mndlId); }
-    public long remindersByVillage(Integer vilId) { return remindersByCsv("vil_ids_csv", vilId); }
     public long remindersBySchool(Integer schId) { return remindersByCsv("sch_ids_csv", schId); }
     public long remindersByClass(Integer classId) { return remindersByCsv("class_ids_csv", classId); }
 

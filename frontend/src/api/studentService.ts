@@ -1,6 +1,6 @@
-import axios from 'axios';
+﻿import axios from 'axios';
 import { apiClient } from './client';
-import type { DistrictMaster, MandalMaster, RelationshipMaster, SchoolMaster, StateMaster, VillageMaster } from '../types';
+import type { DistrictMaster, MandalMaster, RelationshipMaster, SchoolMaster, StateMaster } from '../types';
 
 const logApiFailure = (name: string, error: unknown) => {
   if (axios.isAxiosError(error)) {
@@ -17,8 +17,7 @@ const logApiFailure = (name: string, error: unknown) => {
 };
 
 export interface StudentRequestGuardianDto {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   phoneNumber: string;
   relationshipId: number;
   occ?: string | null;
@@ -38,8 +37,7 @@ export interface StudentFamilyRequestPayload {
 
 export interface GuardianRequestPayload {
   guardianId?: number | null;
-  firstName: string;
-  lastName: string;
+  fullName: string;
   phoneNumber: string;
   relationshipId: number;
   occ?: string | null;
@@ -51,7 +49,7 @@ export interface StudentAcademicRequestPayload {
   academicYearId: number;
   schoolId: number;
   classId: number;
-  rollNumber?: string | null;
+  admissionNo?: string | null;
   admissionType?: string | null;
   status?: string | null;
   remarks?: string | null;
@@ -62,8 +60,7 @@ export interface StudentAcademicRequestPayload {
 }
 
 export interface StudentRequestPayload {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   emailId: string;
   studentPhoneNumber?: string | null;
   studentNote?: string | null;
@@ -141,15 +138,14 @@ export interface StudentProfileResponse {
   siblingId?: string;
   orphanStatus?: string | null;
   imageUrl?: string | null;
-  rollNumber?: string | null;
+  admissionNo?: string | null;
   admissionType?: string | null;
   status?: string | null;
   remarks?: string | null;
   academicDetails?: StudentAcademicRequestPayload | null;
   guardianName?: string;
-  guardianFirstName?: string | null;
+  guardianFullName?: string | null;
   guardianMiddleName?: string | null;
-  guardianLastName?: string | null;
   phoneNumber?: string;
   guardianRelationName?: string | null;
   occ?: string | null;
@@ -224,22 +220,12 @@ export const getMandalsByDistrict = async (districtId: number): Promise<MandalMa
   }
 };
 
-export const getVillagesByMandal = async (mandalId: number): Promise<VillageMaster[]> => {
+export const getSchoolsByMandal = async (mandalId: number): Promise<SchoolMaster[]> => {
   try {
-    const response = await apiClient.get<VillageMaster[]>(`/locations/villages/${mandalId}`);
+    const response = await apiClient.get<SchoolMaster[]>(`/locations/schools/${mandalId}`);
     return response.data;
   } catch (error) {
-    logApiFailure('getVillagesByMandal', error);
-    throw error;
-  }
-};
-
-export const getSchoolsByVillage = async (villageId: number): Promise<SchoolMaster[]> => {
-  try {
-    const response = await apiClient.get<SchoolMaster[]>(`/locations/schools/${villageId}`);
-    return response.data;
-  } catch (error) {
-    logApiFailure('getSchoolsByVillage', error);
+    logApiFailure('getSchoolsByMandal', error);
     throw error;
   }
 };

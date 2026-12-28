@@ -38,8 +38,8 @@ public class StudentAcademic {
     @Column(name = "class_id")
     private Integer classId;
 
-    @Column(name = "roll_number", length = 50)
-    private String rollNumber;
+    @Column(name = "admission_no", length = 50)
+    private String admissionNo;
 
     @Column(name = "admission_type", length = 50)
     private String admissionType;

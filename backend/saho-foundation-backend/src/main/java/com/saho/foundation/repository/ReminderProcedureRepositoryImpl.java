@@ -1,4 +1,4 @@
-package com.saho.foundation.repository;
+﻿package com.saho.foundation.repository;
 
 import com.saho.foundation.dto.ReminderRequestDto;
 import com.saho.foundation.dto.ReminderResponseDto;
@@ -37,11 +37,10 @@ public class ReminderProcedureRepositoryImpl implements ReminderProcedureReposit
             String cursorName = "reminders_admin_ref";
             try (CallableStatement cs = con.prepareCall(
                     """
-                    CALL public.getreminders_admin_v6(
+                    CALL public.getreminders_admin_v7(
                         CAST(? AS text),
                         CAST(? AS integer),
                         CAST(? AS integer),
-                        CAST(? AS text),
                         CAST(? AS text),
                         CAST(? AS text),
                         CAST(? AS text),
@@ -56,10 +55,9 @@ public class ReminderProcedureRepositoryImpl implements ReminderProcedureReposit
                 cs.setString(4, safeFilter.getStateIdsCsv());
                 cs.setString(5, safeFilter.getDistIdsCsv());
                 cs.setString(6, safeFilter.getMndlIdsCsv());
-                cs.setString(7, safeFilter.getVilIdsCsv());
-                cs.setString(8, safeFilter.getSchIdsCsv());
-                cs.setString(9, safeFilter.getStatus());
-                cs.setString(10, cursorName);
+                cs.setString(7, safeFilter.getSchIdsCsv());
+                cs.setString(8, safeFilter.getStatus());
+                cs.setString(9, cursorName);
                 cs.execute();
             }
 
@@ -103,7 +101,7 @@ public class ReminderProcedureRepositoryImpl implements ReminderProcedureReposit
             // Use explicit CALL (not JDBC escape syntax) so PostgreSQL does not try to resolve it as a function.
             try (CallableStatement cs = con.prepareCall(
                     """
-                    CALL public.createorupdatereminderandassign_v7(
+                    CALL public.createorupdatereminderandassign_v9(
                         CAST(? AS integer),
                         CAST(? AS varchar),
                         CAST(? AS text),
@@ -129,13 +127,12 @@ public class ReminderProcedureRepositoryImpl implements ReminderProcedureReposit
                 cs.setDate(4, requestDto.getEventDate() != null ? java.sql.Date.valueOf(requestDto.getEventDate()) : null);
                 cs.setString(5, requestDto.getVenue());
 
-                cs.setString(6, requestDto.getStIdCsv());
-                cs.registerOutParameter(6, Types.VARCHAR);
-                cs.setString(7, requestDto.getDistIdsCsv());
+                cs.setString(6, firstNonBlank(requestDto.getImageUrl(), requestDto.getBannerImage()));
+                cs.setString(7, requestDto.getStIdCsv());
                 cs.registerOutParameter(7, Types.VARCHAR);
-                cs.setString(8, requestDto.getMndlIdsCsv());
+                cs.setString(8, requestDto.getDistIdsCsv());
                 cs.registerOutParameter(8, Types.VARCHAR);
-                cs.setString(9, requestDto.getVilIdsCsv());
+                cs.setString(9, requestDto.getMndlIdsCsv());
                 cs.registerOutParameter(9, Types.VARCHAR);
                 cs.setString(10, requestDto.getSchIdsCsv());
                 cs.registerOutParameter(10, Types.VARCHAR);
@@ -201,7 +198,6 @@ public class ReminderProcedureRepositoryImpl implements ReminderProcedureReposit
                 .stIdCsv(getOptionalColumn(rs, "st_id_csv"))
                 .distIdsCsv(getOptionalColumn(rs, "dist_ids_csv"))
                 .mndlIdsCsv(getOptionalColumn(rs, "mndl_ids_csv"))
-                .vilIdsCsv(getOptionalColumn(rs, "vil_ids_csv"))
                 .schIdsCsv(getOptionalColumn(rs, "sch_ids_csv"))
                 .classIdsCsv(getOptionalColumn(rs, "class_ids_csv"))
                 .status((Boolean) getOptionalObject(rs, "status"))
@@ -216,7 +212,7 @@ public class ReminderProcedureRepositoryImpl implements ReminderProcedureReposit
                         getOptionalColumn(rs, "image_url"),
                         getOptionalColumn(rs, "banner_image")
                 ))
-                .totalCount(rs.getObject("total_count") != null ? rs.getInt("total_count") : null)
+                .totalCount(getOptionalObject(rs, "total_count") instanceof Number count ? count.intValue() : null)
                 .build();
     }
 
@@ -225,7 +221,7 @@ public class ReminderProcedureRepositoryImpl implements ReminderProcedureReposit
     public List<ReminderResponseDto> getStudentReminders(Integer studentId) {
         String sql = """
             SELECT r.rem_id, r.title, r.description, r.event_date, r.venue,
-                   r.st_id_csv, r.dist_ids_csv, r.mndl_ids_csv, r.vil_ids_csv,
+                   r.st_id_csv, r.dist_ids_csv, r.mndl_ids_csv,
                    r.sch_ids_csv, r.class_ids_csv, r.status, r.created_by,
                    r.created_at, r.updated_at,
                    r.image_url,

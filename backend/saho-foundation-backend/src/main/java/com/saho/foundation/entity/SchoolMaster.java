@@ -32,8 +32,20 @@ public class SchoolMaster {
     @Column(name = "sch_address")
     private String schAddress;
 
-    @Column(name = "vil_id")
-    private Integer vilId;
+    @Column(name = "mndl_id")
+    private Integer mndlId;
+
+    @Column(name = "headmaster_name", length = 150)
+    private String headmasterName;
+
+    @Column(name = "headmaster_phone", length = 15)
+    private String headmasterPhone;
+
+    @Column(name = "margadarsi_teacher_name", length = 150)
+    private String margadarsiTeacherName;
+
+    @Column(name = "margadarsi_teacher_phone", length = 15)
+    private String margadarsiTeacherPhone;
 
     @Column(name = "is_deleted")
     private Boolean isDeleted;

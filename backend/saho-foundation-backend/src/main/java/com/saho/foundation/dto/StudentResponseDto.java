@@ -15,8 +15,7 @@ import java.time.LocalDateTime;
 public class StudentResponseDto {
 
     private Integer studentId;
-    private String firstName;
-    private String lastName;
+    private String fullName;
     private String emailId;
     private String studentPhoneNumber;
     private String studentNote;
@@ -33,7 +32,7 @@ public class StudentResponseDto {
     private String academicYearName;
     private Integer schoolId;
     private String schoolName;
-    private String rollNumber;
+    private String admissionNo;
     private String admissionType;
     private String status;
     private String remarks;
@@ -71,8 +70,7 @@ public class StudentResponseDto {
     @AllArgsConstructor
     public static class GuardianDto {
         private Integer guardianId;
-        private String firstName;
-        private String lastName;
+        private String fullName;
         private String phoneNumber;
         private Integer relationshipId;
         private String occ;

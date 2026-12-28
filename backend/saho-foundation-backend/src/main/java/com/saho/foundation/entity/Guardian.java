@@ -18,11 +18,8 @@ public class Guardian {
     @Column(name = "guardian_id")
     private Integer guardianId;
 
-    @Column(name = "first_name", nullable = false, length = 20)
-    private String firstName;
-
-    @Column(name = "last_name", nullable = false, length = 20)
-    private String lastName;
+    @Column(name = "full_name", nullable = false, length = 100)
+    private String fullName;
 
     @Column(name = "phone_number", nullable = false, length = 15)
     private String phoneNumber;

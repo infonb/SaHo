@@ -22,7 +22,6 @@ public class ReminderRequestDto {
     private String stIdCsv;
     private String distIdsCsv;
     private String mndlIdsCsv;
-    private String vilIdsCsv;
     private String schIdsCsv;
     private String classIdsCsv;
     private String imageUrl;

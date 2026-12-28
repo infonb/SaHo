@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FiArrowRight,
@@ -47,7 +47,7 @@ interface Option {
 interface StudentRow {
   studentAcademicId: number;
   studentId: number;
-  rollNumber: string | null;
+  admissionNo: string | null;
   studentName: string;
   status?: string | null;
 }
@@ -218,7 +218,7 @@ export default function StudentMarksPage() {
     if (!q) return sheet.students;
     return sheet.students.filter((s) => {
       const name = (s.studentName || '').toLowerCase();
-      const roll = (s.rollNumber || '').toLowerCase();
+      const roll = (s.admissionNo || '').toLowerCase();
       return name.includes(q) || roll.includes(q);
     });
   }, [sheet, searchText]);
@@ -280,7 +280,7 @@ export default function StudentMarksPage() {
         .map((s) => s.studentName)
         .join(', ');
       toast(
-        `Complete marks for all subjects before saving. Incomplete: ${names}${incompleteStudentIds.size > 5 ? '…' : ''}`,
+        `Complete marks for all subjects before saving. Incomplete: ${names}${incompleteStudentIds.size > 5 ? 'â€¦' : ''}`,
         'error',
       );
       return;
@@ -411,7 +411,7 @@ export default function StudentMarksPage() {
               options={academicYears}
               onChange={setAcademicYearId}
               disabled={loadingYears}
-              placeholder={loadingYears ? 'Loading…' : 'Select year'}
+              placeholder={loadingYears ? 'Loadingâ€¦' : 'Select year'}
             />
           </FormField>
           <FormField inputId="marks-school" label="School">
@@ -421,7 +421,7 @@ export default function StudentMarksPage() {
               options={schools}
               onChange={setSchoolId}
               disabled={!academicYearId || loadingSchools}
-              placeholder={!academicYearId ? 'Choose a year first' : loadingSchools ? 'Loading…' : 'Select school'}
+              placeholder={!academicYearId ? 'Choose a year first' : loadingSchools ? 'Loadingâ€¦' : 'Select school'}
             />
           </FormField>
           <FormField inputId="marks-class" label="Class">
@@ -431,7 +431,7 @@ export default function StudentMarksPage() {
               options={classes}
               onChange={setClassId}
               disabled={!schoolId || loadingClasses}
-              placeholder={!schoolId ? 'Choose a school first' : loadingClasses ? 'Loading…' : 'Select class'}
+              placeholder={!schoolId ? 'Choose a school first' : loadingClasses ? 'Loadingâ€¦' : 'Select class'}
             />
           </FormField>
           <Button onClick={handleLoadSheet} disabled={!ready} loading={loadingSheet}>
@@ -466,7 +466,7 @@ export default function StudentMarksPage() {
       {sheet ? (
         <section className="ui-card">
           <RecordsHeader
-            title={`Class ${classLabel} · annual marks`}
+            title={`Class ${classLabel} Â· annual marks`}
             count={sheet.students.length}
             busy={loadingSheet}
             actions={
@@ -486,13 +486,13 @@ export default function StudentMarksPage() {
             <EmptyState
               icon={<FiBookOpen />}
               title="No subjects set up"
-              text="Add subjects for this course under Master data → Course subjects."
+              text="Add subjects for this course under Master data â†’ Course subjects."
             />
           ) : hasGrid ? (
             <>
               <div className="ui-marksMeta">
                 <span>
-                  <b>{sheet.subjects.length}</b> subjects · pass mark {PASS_MARKS} of {MAX_MARKS}
+                  <b>{sheet.subjects.length}</b> subjects Â· pass mark {PASS_MARKS} of {MAX_MARKS}
                 </span>
                 {incompleteStudentIds.size > 0 ? (
                   <Tag tone="amber" dot>
@@ -513,7 +513,7 @@ export default function StudentMarksPage() {
                       {sheet.subjects.map((sub) => (
                         <th key={sub.courseSubjectId} className="isNum" title={sub.subjectCode || ''}>
                           <span className="ui-marksSubject">
-                            {sub.subjectName || '—'}
+                            {sub.subjectName || 'â€”'}
                             {sub.subjectCode ? <small>{sub.subjectCode}</small> : null}
                           </span>
                         </th>
@@ -539,8 +539,8 @@ export default function StudentMarksPage() {
                           <td className="isSticky isStudent">
                             <span className="ui-cellTitle">{name}</span>
                             <span className="ui-cellSub">
-                              {st.rollNumber ? `Roll ${st.rollNumber}` : 'No roll number'}
-                              {incomplete ? <span className="ui-marksWarn"> · incomplete</span> : null}
+                              {st.admissionNo ? `Admission ${st.admissionNo}` : 'No admission number'}
+                              {incomplete ? <span className="ui-marksWarn"> Â· incomplete</span> : null}
                             </span>
                           </td>
                           {sheet.subjects.map((sub: CourseSubjectMarksDto) => {
@@ -571,7 +571,7 @@ export default function StudentMarksPage() {
                             {summary && summary.total > 0 ? (
                               <b>{summary.total}</b>
                             ) : (
-                              <span className="ui-muted">—</span>
+                              <span className="ui-muted">â€”</span>
                             )}
                             {summary && summary.total > 0 ? <span className="ui-muted"> / {summary.max}</span> : null}
                           </td>
@@ -579,7 +579,7 @@ export default function StudentMarksPage() {
                             {summary?.percentage != null ? (
                               `${summary.percentage.toFixed(1)}%`
                             ) : (
-                              <span className="ui-muted">—</span>
+                              <span className="ui-muted">â€”</span>
                             )}
                           </td>
                           <td>
@@ -588,7 +588,7 @@ export default function StudentMarksPage() {
                                 {summary.result === 'PASS' ? 'Pass' : 'Fail'}
                               </Tag>
                             ) : (
-                              <span className="ui-muted">—</span>
+                              <span className="ui-muted">â€”</span>
                             )}
                           </td>
                           <td>
@@ -625,7 +625,7 @@ export default function StudentMarksPage() {
                   </tbody>
                 </table>
               </div>
-              {filteredStudents.length === 0 ? <EmptyState text={`No students match “${searchText}”.`} /> : null}
+              {filteredStudents.length === 0 ? <EmptyState text={`No students match â€œ${searchText}â€.`} /> : null}
             </>
           ) : null}
         </section>

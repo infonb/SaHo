@@ -4,7 +4,6 @@ import com.saho.foundation.entity.DistrictMaster;
 import com.saho.foundation.entity.MandalMaster;
 import com.saho.foundation.entity.SchoolMaster;
 import com.saho.foundation.entity.StateMaster;
-import com.saho.foundation.entity.VillageMaster;
 import com.saho.foundation.service.iservices.LocationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,14 +35,9 @@ public class LocationController {
         return locationService.getMandalsByDistrictId(districtId);
     }
 
-    @GetMapping("/villages/{mandalId}")
-    public List<VillageMaster> getVillages(@PathVariable Integer mandalId) {
-        return locationService.getVillagesByMandalId(mandalId);
-    }
-
-    @GetMapping("/schools/{villageId}")
-    public List<SchoolMaster> getSchools(@PathVariable Integer villageId) {
-        return locationService.getSchoolsByVillageId(villageId);
+    @GetMapping("/schools/{mandalId}")
+    public List<SchoolMaster> getSchools(@PathVariable Integer mandalId) {
+        return locationService.getSchoolsByMandalId(mandalId);
     }
 
     @GetMapping("/schools")

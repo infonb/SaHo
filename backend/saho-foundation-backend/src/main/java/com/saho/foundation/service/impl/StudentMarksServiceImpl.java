@@ -1,4 +1,4 @@
-package com.saho.foundation.service.impl;
+﻿package com.saho.foundation.service.impl;
 
 import com.saho.foundation.dto.ClassMarksRequestDto;
 import com.saho.foundation.dto.ClassMarksSheetResponseDto;
@@ -511,8 +511,8 @@ public class StudentMarksServiceImpl implements StudentMarksService {
         return ClassStudentResponseDto.builder()
                 .studentAcademicId(student.getStudentAcademicId())
                 .studentId(student.getStudentId())
-                .rollNumber(student.getRollNumber())
-                .studentName(student.getStudentName())
+                .admissionNo(student.getAdmissionNo())
+                .studentName(student.getFullName())
                 .status(student.getStatus())
                 .build();
     }
@@ -650,7 +650,7 @@ public class StudentMarksServiceImpl implements StudentMarksService {
                 .academicYearId(nextAcademicYearId)
                 .schoolId(academic.getSchoolId())
                 .classId(nextClassId)
-                .rollNumber(academic.getRollNumber())
+                .admissionNo(academic.getAdmissionNo())
                 .admissionType(admissionType)
                 .status(StudentAcademicStatus.ACTIVE.getValue())
                 .isActive(true)
@@ -760,7 +760,7 @@ public class StudentMarksServiceImpl implements StudentMarksService {
                 .className(classMaster.getClassName())
                 .schoolId(academic.getSchoolId())
                 .schoolName(school != null ? school.getSchName() : null)
-                .rollNumber(academic.getRollNumber())
+                .admissionNo(academic.getAdmissionNo())
                 .totalMarks(total)
                 .maxTotal(maxTotal)
                 .percentage(percentage)
@@ -773,7 +773,6 @@ public class StudentMarksServiceImpl implements StudentMarksService {
         if (student == null) {
             return null;
         }
-        return (student.getFirstName() != null ? student.getFirstName() : "")
-                + (student.getLastName() != null && !student.getLastName().isBlank() ? " " + student.getLastName() : "");
+        return student.getFullName();
     }
 }

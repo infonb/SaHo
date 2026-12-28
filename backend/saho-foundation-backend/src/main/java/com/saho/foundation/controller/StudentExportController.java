@@ -26,7 +26,6 @@ public class StudentExportController {
             @RequestParam(required = false) String stId,
             @RequestParam(required = false) String distId,
             @RequestParam(required = false) String mndlId,
-            @RequestParam(required = false) String vilId,
             @RequestParam(required = false) String schId,
             @RequestParam(required = false) String academicYearId,
             @RequestParam(required = false) String parentType,
@@ -35,7 +34,7 @@ public class StudentExportController {
             @RequestParam(defaultValue = "DESC") String sortDirection,
             @RequestParam(required = false) String studentIds
     ) {
-        byte[] excel = studentService.exportStudentsExcel(search, gender, classId, orphanStatus, stId, distId, mndlId, vilId, schId, academicYearId, parentType, parentOccupation, sortColumn, sortDirection, studentIds);
+        byte[] excel = studentService.exportStudentsExcel(search, gender, classId, orphanStatus, stId, distId, mndlId, schId, academicYearId, parentType, parentOccupation, sortColumn, sortDirection, studentIds);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=students.xlsx")
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))

@@ -89,7 +89,6 @@ public class DistrictMasterHandler extends AbstractMasterHandler<DistrictMaster>
         Integer id = entity.getDistId();
         return List.of(
                 DependencyCountDto.builder().label("Mandals").count(counter.mandalsByDistrict(id)).build(),
-                DependencyCountDto.builder().label("Villages").count(counter.villagesByDistrict(id)).build(),
                 DependencyCountDto.builder().label("Schools").count(counter.schoolsByDistrict(id)).build(),
                 DependencyCountDto.builder().label("Students").count(counter.studentsByDistrict(id)).build(),
                 DependencyCountDto.builder().label("Reminders").count(counter.remindersByDistrict(id)).build()

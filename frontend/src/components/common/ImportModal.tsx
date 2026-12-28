@@ -1,7 +1,10 @@
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { FiUpload, FiDownload, FiCheckCircle } from 'react-icons/fi';
 import Modal from './Modal';
 import { downloadTemplate, importStudents } from '../../api/importApi';
+import { getDistricts, getMandals, getSchoolsByMandal, getStates } from '../../api/locationApi';
+import { getAcademicYears } from '../../api/studentService';
+import { FormField, SelectMenu, type SelectOption } from '../form';
 import type { BulkImportResponse } from '../../types';
 
 interface ImportModalProps {
@@ -14,7 +17,87 @@ export default function ImportModal({ open, onClose }: ImportModalProps) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<BulkImportResponse | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [states, setStates] = useState<SelectOption[]>([]);
+  const [districts, setDistricts] = useState<SelectOption[]>([]);
+  const [mandals, setMandals] = useState<SelectOption[]>([]);
+  const [schools, setSchools] = useState<SelectOption[]>([]);
+  const [academicYears, setAcademicYears] = useState<SelectOption[]>([]);
+  const [stateId, setStateId] = useState('');
+  const [districtId, setDistrictId] = useState('');
+  const [mandalId, setMandalId] = useState('');
+  const [schoolId, setSchoolId] = useState('');
+  const [academicYearId, setAcademicYearId] = useState('');
+  const [templateLoading, setTemplateLoading] = useState(false);
+  const [templateError, setTemplateError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    Promise.all([getStates(), getAcademicYears()])
+      .then(([stateRows, yearRows]) => {
+        if (!active) return;
+        setStates(stateRows.map((item: any) => ({ value: String(item.stId ?? item.st_id), label: item.stName ?? item.st_name })));
+        setAcademicYears(yearRows
+          .filter((item: any) => item.isActive === true && item.isDeleted !== true)
+          .map((item: any) => ({ value: String(item.academicYearId), label: item.academicYearName })));
+      })
+      .catch(() => {
+        if (active) setTemplateError('Could not load states or academic years. Please try again.');
+      });
+    return () => { active = false; };
+  }, [open]);
+
+  useEffect(() => {
+    if (!stateId) { setDistricts([]); return; }
+    let active = true;
+    getDistricts(Number(stateId))
+      .then((items: any[]) => active && setDistricts(items.map((item) => ({ value: String(item.distId ?? item.dist_id), label: item.distName ?? item.dist_name }))))
+      .catch(() => active && setDistricts([]));
+    return () => { active = false; };
+  }, [stateId]);
+
+  useEffect(() => {
+    if (!districtId) { setMandals([]); return; }
+    let active = true;
+    getMandals(Number(districtId))
+      .then((items: any[]) => active && setMandals(items.map((item) => ({ value: String(item.mndlId ?? item.mndl_id), label: item.mndlName ?? item.mndl_name }))))
+      .catch(() => active && setMandals([]));
+    return () => { active = false; };
+  }, [districtId]);
+
+  useEffect(() => {
+    if (!mandalId) { setSchools([]); return; }
+    let active = true;
+    getSchoolsByMandal(Number(mandalId))
+      .then((items: any[]) => active && setSchools(items.map((item) => ({ value: String(item.schId ?? item.sch_id), label: item.schName ?? item.sch_name }))))
+      .catch(() => active && setSchools([]));
+    return () => { active = false; };
+  }, [mandalId]);
+
+  const templateSelection = {
+    stateId: Number(stateId),
+    districtId: Number(districtId),
+    mandalId: Number(mandalId),
+    schoolId: Number(schoolId),
+    academicYearId: Number(academicYearId),
+  };
+  const canDownloadTemplate = [
+    [states, stateId], [districts, districtId], [mandals, mandalId], [schools, schoolId], [academicYears, academicYearId],
+  ].every(([items, selected]) => (items as SelectOption[]).some((item) => item.value === selected));
+
+  const handleDownloadTemplate = async () => {
+    if (!canDownloadTemplate) return;
+    setTemplateLoading(true);
+    setTemplateError('');
+    try {
+      await downloadTemplate(templateSelection);
+    } catch {
+      setTemplateError('Could not download the customized template. Please try again.');
+    } finally {
+      setTemplateLoading(false);
+    }
+  };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -63,6 +146,12 @@ export default function ImportModal({ open, onClose }: ImportModalProps) {
     setFile(null);
     setResult(null);
     setLoading(false);
+    setStateId('');
+    setDistrictId('');
+    setMandalId('');
+    setSchoolId('');
+    setAcademicYearId('');
+    setTemplateError('');
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -100,14 +189,39 @@ export default function ImportModal({ open, onClose }: ImportModalProps) {
   return (
     <Modal open={open} onClose={handleClose} title="Import Students" width={600}>
       <div className="import-modal-body">
+        <div className="import-template-selects">
+          <FormField inputId="import-state" label="1. State" required>
+            <SelectMenu inputId="import-state" value={stateId} options={states} onChange={(value) => {
+              setStateId(value); setDistrictId(''); setMandalId(''); setSchoolId('');
+            }} placeholder="Select State" />
+          </FormField>
+          <FormField inputId="import-district" label="2. District" required>
+            <SelectMenu inputId="import-district" value={districtId} options={districts} disabled={!stateId} onChange={(value) => {
+              setDistrictId(value); setMandalId(''); setSchoolId('');
+            }} placeholder="Select District" />
+          </FormField>
+          <FormField inputId="import-mandal" label="3. Mandal" required>
+            <SelectMenu inputId="import-mandal" value={mandalId} options={mandals} disabled={!districtId} onChange={(value) => {
+              setMandalId(value); setSchoolId('');
+            }} placeholder="Select Mandal" />
+          </FormField>
+          <FormField inputId="import-school" label="4. School" required>
+            <SelectMenu inputId="import-school" value={schoolId} options={schools} disabled={!mandalId} onChange={setSchoolId} placeholder="Select School" />
+          </FormField>
+          <FormField inputId="import-academic-year" label="5. Academic Year" required>
+            <SelectMenu inputId="import-academic-year" value={academicYearId} options={academicYears} onChange={setAcademicYearId} placeholder="Select Academic Year" />
+          </FormField>
+        </div>
+        {templateError ? <p className="import-template-error" role="alert">{templateError}</p> : null}
         <button
           type="button"
           className="btn btnGreen"
           style={{ width: '100%', marginBottom: 16 }}
-          onClick={downloadTemplate}
+          onClick={handleDownloadTemplate}
+          disabled={!canDownloadTemplate || templateLoading}
         >
           <FiDownload size={16} />
-          &nbsp;Download Template
+          &nbsp;{templateLoading ? 'Preparing Template...' : 'Download Customized Excel Template'}
         </button>
 
         {/* A label around a visually hidden (not `hidden`) file input: clicking anywhere opens the picker,

@@ -15,11 +15,10 @@ import {
   getParentOccupations,
   getParentStatuses,
   getRelationships,
-  getSchoolsByVillage,
+  getSchoolsByMandal,
   getStates,
   getStudentById,
   getStudentSiblings,
-  getVillagesByMandal,
   updateStudent,
   type LabelValueOption,
   type StudentProfileResponse,
@@ -44,8 +43,7 @@ import StudentProfileSections, {
 import { HiOutlineXMark } from 'react-icons/hi2';
 
 const init: StudentFormState = {
-  first_name: '',
-  last_name: '',
+  full_name: '',
   email: '',
   student_phone: '',
   dob: '',
@@ -62,9 +60,8 @@ const init: StudentFormState = {
   st_id: '',
   dist_id: '',
   mndl_id: '',
-  vil_id: '',
   sch_id: '',
-  roll_number: '',
+  admission_no: '',
   admission_type: '1',
   status: '1',
   student_note: '',
@@ -78,8 +75,7 @@ const init: StudentFormState = {
   mother_is_guardian: 'No',
   mother_occupation: '',
   mother_status: '',
-  guardian_first: '',
-  guardian_last: '',
+  guardian_full_name: '',
   relation: '',
   phone: '',
   occ: '',
@@ -106,8 +102,7 @@ const steps = [
 type StudentFormStep = (typeof steps)[number]['key'];
 
 const personalRequiredFields: (keyof StudentFormState)[] = [
-  'first_name',
-  'last_name',
+  'full_name',
   'dob',
   'gender',
   'aadhaar_number',
@@ -122,7 +117,6 @@ const locationRequiredFields: (keyof StudentFormState)[] = [
   'st_id',
   'dist_id',
   'mndl_id',
-  'vil_id',
   'sch_id',
   'class_id',
   'admission_type',
@@ -136,8 +130,7 @@ const guardianRequiredFields: (keyof StudentFormState)[] = [
   'mother_first',
   'mother_last',
   'mother_status',
-  'guardian_first',
-  'guardian_last',
+  'guardian_full_name',
   'relation',
   'occ',
   'phone',
@@ -145,8 +138,7 @@ const guardianRequiredFields: (keyof StudentFormState)[] = [
 ];
 
 const requiredFieldLabels: Partial<Record<keyof StudentFormState, string>> = {
-  first_name: 'First Name',
-  last_name: 'Last Name',
+  full_name: 'Full Name',
   email: 'Email ID',
   dob: 'Date of Birth',
   gender: 'Gender',
@@ -155,7 +147,7 @@ const requiredFieldLabels: Partial<Record<keyof StudentFormState, string>> = {
   academic_year_id: 'Academic Year',
   course_id: 'Course Name',
   class_id: 'Class',
-  roll_number: 'Roll Number',
+  admission_no: 'Admission Number',
   admission_type: 'Admission Type',
   status: 'Status',
   aadhaar_number: 'Aadhaar Number',
@@ -163,10 +155,8 @@ const requiredFieldLabels: Partial<Record<keyof StudentFormState, string>> = {
   st_id: 'State',
   dist_id: 'District',
   mndl_id: 'Mandal',
-  vil_id: 'Village',
   sch_id: 'School',
-  guardian_first: 'Guardian First Name',
-  guardian_last: 'Guardian Last Name',
+  guardian_full_name: 'Guardian Full Name',
   father_first: 'Father First Name',
   father_last: 'Father Last Name',
   father_occupation: 'Father Occupation',
@@ -310,7 +300,6 @@ export default function StudentFormPage({
   const [states, setStates] = useState<[string, string][]>([]);
   const [districts, setDistricts] = useState<[string, string][]>([]);
   const [mandals, setMandals] = useState<[string, string][]>([]);
-  const [villages, setVillages] = useState<[string, string][]>([]);
   const [schools, setSchools] = useState<[string, string][]>([]);
   const [academicYears, setAcademicYears] = useState<[string, string][]>([]);
   const [courses, setCourses] = useState<[string, string][]>([]);
@@ -403,11 +392,10 @@ export default function StudentFormPage({
       };
 
       if (key === 'st_id')
-        return apply({ ...current, st_id: nextValue, dist_id: '', mndl_id: '', vil_id: '', sch_id: '' });
+        return apply({ ...current, st_id: nextValue, dist_id: '', mndl_id: '', sch_id: '' });
       if (key === 'course_id') return apply({ ...current, course_id: nextValue, class_id: '' });
-      if (key === 'dist_id') return apply({ ...current, dist_id: nextValue, mndl_id: '', vil_id: '', sch_id: '' });
-      if (key === 'mndl_id') return apply({ ...current, mndl_id: nextValue, vil_id: '', sch_id: '' });
-      if (key === 'vil_id') return apply({ ...current, vil_id: nextValue, sch_id: '' });
+      if (key === 'dist_id') return apply({ ...current, dist_id: nextValue, mndl_id: '', sch_id: '' });
+      if (key === 'mndl_id') return apply({ ...current, mndl_id: nextValue, sch_id: '' });
 
       if (key === 'father_is_guardian') {
         const next = {
@@ -416,8 +404,7 @@ export default function StudentFormPage({
           mother_is_guardian: nextValue === 'Yes' ? 'No' : current.mother_is_guardian,
         };
         if (nextValue === 'Yes') {
-          next.guardian_first = current.father_first;
-          next.guardian_last = current.father_last;
+          next.guardian_full_name = [current.father_first, current.father_last].filter(Boolean).join(' ');
           next.occ = current.father_occupation;
           next.relation = relationValue('Father') || current.relation;
           next.phone = '';
@@ -433,8 +420,7 @@ export default function StudentFormPage({
           father_is_guardian: nextValue === 'Yes' ? 'No' : current.father_is_guardian,
         };
         if (nextValue === 'Yes') {
-          next.guardian_first = current.mother_first;
-          next.guardian_last = current.mother_last;
+          next.guardian_full_name = [current.mother_first, current.mother_last].filter(Boolean).join(' ');
           next.occ = current.mother_occupation;
           next.relation = relationValue('Mother') || current.relation;
           next.phone = '';
@@ -446,8 +432,10 @@ export default function StudentFormPage({
       if (key === 'father_first' || key === 'father_last' || key === 'father_occupation' || key === 'father_status') {
         const next = { ...current, [key]: nextValue };
         if (current.father_is_guardian === 'Yes') {
-          next.guardian_first = key === 'father_first' ? nextValue : current.father_first;
-          next.guardian_last = key === 'father_last' ? nextValue : current.father_last;
+          next.guardian_full_name = [
+            key === 'father_first' ? nextValue : current.father_first,
+            key === 'father_last' ? nextValue : current.father_last,
+          ].filter(Boolean).join(' ');
           next.occ = key === 'father_occupation' ? nextValue : current.father_occupation;
           next.relation = relationValue('Father') || current.relation;
           return apply(next, ['guardian']);
@@ -458,8 +446,10 @@ export default function StudentFormPage({
       if (key === 'mother_first' || key === 'mother_last' || key === 'mother_occupation' || key === 'mother_status') {
         const next = { ...current, [key]: nextValue };
         if (current.mother_is_guardian === 'Yes') {
-          next.guardian_first = key === 'mother_first' ? nextValue : current.mother_first;
-          next.guardian_last = key === 'mother_last' ? nextValue : current.mother_last;
+          next.guardian_full_name = [
+            key === 'mother_first' ? nextValue : current.mother_first,
+            key === 'mother_last' ? nextValue : current.mother_last,
+          ].filter(Boolean).join(' ');
           next.occ = key === 'mother_occupation' ? nextValue : current.mother_occupation;
           next.relation = relationValue('Mother') || current.relation;
           return apply(next, ['guardian']);
@@ -468,8 +458,7 @@ export default function StudentFormPage({
       }
 
       if (
-        key === 'guardian_first' ||
-        key === 'guardian_last' ||
+        key === 'guardian_full_name' ||
         key === 'occ' ||
         key === 'relation' ||
         key === 'phone' ||
@@ -695,7 +684,6 @@ export default function StudentFormPage({
   const loadDistricts = async (stateId: number) => {
     setDistricts([]);
     setMandals([]);
-    setVillages([]);
     setSchools([]);
     if (!stateId) return;
     try {
@@ -708,7 +696,6 @@ export default function StudentFormPage({
 
   const loadMandals = async (districtId: number) => {
     setMandals([]);
-    setVillages([]);
     setSchools([]);
     if (!districtId) return;
     try {
@@ -719,23 +706,11 @@ export default function StudentFormPage({
     }
   };
 
-  const loadVillages = async (mandalId: number) => {
-    setVillages([]);
+  const loadSchools = async (mandalId: number) => {
     setSchools([]);
     if (!mandalId) return;
     try {
-      const response = await getVillagesByMandal(mandalId);
-      setVillages(response.map((item) => [String(item.vilId), item.vilName]));
-    } catch {
-      toast('Unable to load villages.', 'error');
-    }
-  };
-
-  const loadSchools = async (villageId: number) => {
-    setSchools([]);
-    if (!villageId) return;
-    try {
-      const response = await getSchoolsByVillage(villageId);
+      const response = await getSchoolsByMandal(mandalId);
       setSchools(response.map((item) => [String(item.schId), item.schName]));
     } catch {
       toast('Unable to load schools.', 'error');
@@ -775,15 +750,9 @@ export default function StudentFormPage({
 
   useEffect(() => {
     if (form.mndl_id) {
-      void loadVillages(Number(form.mndl_id));
+      void loadSchools(Number(form.mndl_id));
     }
   }, [form.mndl_id]);
-
-  useEffect(() => {
-    if (form.vil_id) {
-      void loadSchools(Number(form.vil_id));
-    }
-  }, [form.vil_id]);
 
   const chooseImage = (image: File | Blob) => {
     setSelectedImageFile(image);
@@ -853,9 +822,7 @@ export default function StudentFormPage({
       if (!student) {
         throw new Error('Student not found');
       }
-      const studentNameParts = (student.studentName || snapshot?.full_name || '').trim().split(/\s+/).filter(Boolean);
-      const firstName = studentNameParts[0] || '';
-      const lastName = studentNameParts.length > 1 ? studentNameParts.slice(1).join(' ') : '';
+      const studentFullName = student.studentName || snapshot?.full_name || '';
       const fatherName = splitName(student.fatherName ?? firstString(student, ['father_name', 'father.name']));
       const motherName = splitName(student.motherName ?? firstString(student, ['mother_name', 'mother.name']));
       const guardianName = splitName(student.guardianName ?? snapshot?.guardian_full_name);
@@ -895,16 +862,11 @@ export default function StudentFormPage({
           fatherIsGuardian ? 'Father' : motherIsGuardian ? 'Mother' : guardianRelationLabel,
           viewFallback?.relationships ?? [],
         );
-      const guardianFirst = fatherIsGuardian
-        ? fatherName.first
+      const guardianFullName = fatherIsGuardian
+        ? [fatherName.first, fatherName.last].filter(Boolean).join(' ')
         : motherIsGuardian
-          ? motherName.first
-          : (student.guardianFirstName ?? guardianName.first);
-      const guardianLast = fatherIsGuardian
-        ? fatherName.last
-        : motherIsGuardian
-          ? motherName.last
-          : (student.guardianLastName ?? guardianName.last);
+          ? [motherName.first, motherName.last].filter(Boolean).join(' ')
+          : (student.guardianFullName ?? student.guardianName ?? snapshot?.guardian_full_name ?? '');
       const guardianOccupation = fatherIsGuardian
         ? fatherOccupation
         : motherIsGuardian
@@ -932,13 +894,15 @@ export default function StudentFormPage({
           'academicDetails.academicYearId',
           'academicDetails.academic_year_id',
         ]) || firstString(snapshot as Record<string, any>, ['academicYearId', 'academic_year_id']);
-      const rollNumberValue =
+      const admissionNoValue =
         firstString(student, [
+          'admissionNo',
+          'admission_no',
+          'academicDetails.admissionNo',
+          'academicDetails.admission_no',
           'rollNumber',
           'roll_number',
-          'academicDetails.rollNumber',
-          'academicDetails.roll_number',
-        ]) || firstString(snapshot as Record<string, any>, ['rollNumber', 'roll_number']);
+        ]) || firstString(snapshot as Record<string, any>, ['admissionNo', 'admission_no', 'rollNumber', 'roll_number']);
       const admissionTypeValue =
         firstString(student, [
           'admissionType',
@@ -951,8 +915,7 @@ export default function StudentFormPage({
         firstString(snapshot as Record<string, any>, ['status']);
       const newForm: StudentFormState = {
         ...init,
-        first_name: firstName,
-        last_name: lastName,
+        full_name: studentFullName,
         email: student.emailId ?? snapshot?.email ?? '',
         student_phone: student.studentPhoneNumber ?? '',
         student_note: student.studentNote ?? '',
@@ -980,7 +943,7 @@ export default function StudentFormPage({
           : mapLabelToOptionValue(snapshot?.class_id, viewFallback?.classes ?? []),
         orphan_status: mapLabelToOptionValue(student.orphanStatus || snapshot?.orphan_status, ORPHAN_STATUS_OPTIONS),
         image_url: getStudentImageValue(student, snapshot),
-        roll_number: rollNumberValue,
+        admission_no: admissionNoValue,
         admission_type: admissionTypeValue,
         status: academicStatusValue,
         father_first: fatherName.first,
@@ -993,8 +956,7 @@ export default function StudentFormPage({
         mother_is_guardian: motherIsGuardian ? 'Yes' : 'No',
         mother_occupation: motherOccupation,
         mother_status: motherStatus,
-        guardian_first: guardianFirst,
-        guardian_last: guardianLast,
+        guardian_full_name: guardianFullName,
         phone: guardianPhone,
         occ: guardianOccupation,
         addr: guardianAddress,
@@ -1005,7 +967,6 @@ export default function StudentFormPage({
         st_id: '',
         dist_id: '',
         mndl_id: '',
-        vil_id: '',
         sch_id: '',
       };
 
@@ -1045,12 +1006,10 @@ export default function StudentFormPage({
 
       let districtEntries: [string, string][] = [];
       let mandalEntries: [string, string][] = [];
-      let villageEntries: [string, string][] = [];
       let schoolEntries: [string, string][] = [];
       const stateName = student.stName || snapshot?.st_name;
       const districtName = student.distName || snapshot?.dist_name;
       const mandalName = student.mndlName || snapshot?.mndl_name;
-      const villageName = student.vilName || snapshot?.vil_name;
       const schoolName =
         firstString(student, ['schName', 'sch_name', 'schoolName', 'school_name']) || snapshot?.sch_name;
       setProfileSchoolName(schoolName || '');
@@ -1079,17 +1038,7 @@ export default function StudentFormPage({
         const mandal = mandalEntries.find((item) => item[1] === mandalName);
         if (mandal) {
           setForm((prev) => ({ ...prev, mndl_id: mandal[0] }));
-          const villagesResponse = await getVillagesByMandal(Number(mandal[0]));
-          villageEntries = villagesResponse.map((item) => [String(item.vilId), item.vilName]);
-          setVillages(villageEntries);
-        }
-      }
-
-      if (villageName && villageEntries.length) {
-        const village = villageEntries.find((item) => item[1] === villageName);
-        if (village) {
-          setForm((prev) => ({ ...prev, vil_id: village[0] }));
-          const schoolsResponse = await getSchoolsByVillage(Number(village[0]));
+          const schoolsResponse = await getSchoolsByMandal(Number(mandal[0]));
           schoolEntries = schoolsResponse.map((item) => [String(item.schId), item.schName]);
           setSchools(schoolEntries);
         }
@@ -1116,7 +1065,7 @@ export default function StudentFormPage({
     if (currentStudentId) {
       nameMap.set(
         currentStudentId,
-        [form.first_name, form.last_name].filter(Boolean).join(' ') || `Student #${currentStudentId}`,
+        form.full_name || `Student #${currentStudentId}`,
       );
     }
     siblingsList.forEach((s) => nameMap.set(s.studentId, s.studentName));
@@ -1187,18 +1136,12 @@ export default function StudentFormPage({
       const imageUrl = selectedImageFile ? undefined : form.image_url;
       const parentGuardianMode =
         form.father_is_guardian === 'Yes' ? 'father' : form.mother_is_guardian === 'Yes' ? 'mother' : null;
-      const guardianFirstName =
+      const guardianFullName =
         parentGuardianMode === 'father'
-          ? form.father_first
+          ? [form.father_first, form.father_last].filter(Boolean).join(' ')
           : parentGuardianMode === 'mother'
-            ? form.mother_first
-            : form.guardian_first;
-      const guardianLastName =
-        parentGuardianMode === 'father'
-          ? form.father_last
-          : parentGuardianMode === 'mother'
-            ? form.mother_last
-            : form.guardian_last;
+            ? [form.mother_first, form.mother_last].filter(Boolean).join(' ')
+            : form.guardian_full_name;
       const guardianOccupation =
         parentGuardianMode === 'father'
           ? form.father_occupation
@@ -1206,8 +1149,7 @@ export default function StudentFormPage({
             ? form.mother_occupation
             : form.occ;
       const payload: StudentRequestPayload = {
-        firstName: form.first_name,
-        lastName: form.last_name,
+        fullName: form.full_name,
         emailId: form.email,
         studentPhoneNumber: form.student_phone,
         studentNote: form.student_note,
@@ -1234,8 +1176,7 @@ export default function StudentFormPage({
         motherOccupation: form.mother_occupation || null,
         motherStatus: form.mother_status || null,
         guardian: {
-          firstName: guardianFirstName,
-          lastName: guardianLastName,
+          fullName: guardianFullName,
           phoneNumber: form.phone,
           relationshipId: Number(form.relation),
           occ: guardianOccupation || null,
@@ -1246,7 +1187,7 @@ export default function StudentFormPage({
           academicYearId: Number(form.academic_year_id),
           schoolId: Number(form.sch_id),
           classId: Number(form.class_id),
-          rollNumber: form.roll_number || null,
+          admissionNo: form.admission_no || null,
           admissionType: form.admission_type || null,
           status: form.status || null,
           isActive: true,
@@ -1428,8 +1369,7 @@ export default function StudentFormPage({
           'mother_last',
           'mother_occupation',
           'mother_status',
-          'guardian_first',
-          'guardian_last',
+          'guardian_full_name',
           'relation',
           'phone',
           'occ',
@@ -1455,8 +1395,7 @@ export default function StudentFormPage({
                   'mother_last',
                   'mother_occupation',
                   'mother_status',
-                  'guardian_first',
-                  'guardian_last',
+                  'guardian_full_name',
                   'relation',
                   'phone',
                   'occ',
@@ -1513,9 +1452,8 @@ export default function StudentFormPage({
   const optionLabel = (value: string, options: [string, string][]) => {
     return options.find(([optionValue]) => String(optionValue) === String(value))?.[1] || value || '-';
   };
-  const fullName = [form.first_name, form.last_name].filter(Boolean).join(' ') || studentSnapshot?.full_name || '-';
-  const guardianName =
-    [form.guardian_first, form.guardian_last].filter(Boolean).join(' ') || studentSnapshot?.guardian_full_name || '-';
+  const fullName = form.full_name || studentSnapshot?.full_name || '-';
+  const guardianName = form.guardian_full_name || studentSnapshot?.guardian_full_name || '-';
   const profileStudentId = String(effectiveStudentId ?? studentSnapshot?.student_id ?? '-');
   const profileInitials =
     fullName
@@ -1533,7 +1471,6 @@ export default function StudentFormPage({
   const address =
     form.addr ||
     [
-      optionLabel(form.vil_id, villages),
       optionLabel(form.mndl_id, mandals),
       optionLabel(form.dist_id, districts),
       optionLabel(form.st_id, states),
@@ -1719,7 +1656,6 @@ export default function StudentFormPage({
               states={currentStates}
               districts={districts}
               mandals={mandals}
-              villages={villages}
               relationships={currentRelationships}
               castes={currentCastes}
               classes={currentClasses}

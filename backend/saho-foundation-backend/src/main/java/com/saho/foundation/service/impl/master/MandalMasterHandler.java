@@ -88,7 +88,6 @@ public class MandalMasterHandler extends AbstractMasterHandler<MandalMaster> {
     protected List<DependencyCountDto> getDependencies(MandalMaster entity) {
         Integer id = entity.getMndlId();
         return List.of(
-                DependencyCountDto.builder().label("Villages").count(counter.villagesByMandal(id)).build(),
                 DependencyCountDto.builder().label("Schools").count(counter.schoolsByMandal(id)).build(),
                 DependencyCountDto.builder().label("Students").count(counter.studentsByMandal(id)).build(),
                 DependencyCountDto.builder().label("Reminders").count(counter.remindersByMandal(id)).build()

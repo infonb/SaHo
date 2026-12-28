@@ -11,8 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class StudentImportRow {
     private int rowNumber;
-    private String firstName;
-    private String lastName;
+    private String fullName;
     private String email;
     private String dob;
     private String gender;
@@ -24,16 +23,19 @@ public class StudentImportRow {
     private String state;
     private String district;
     private String mandal;
-    private String village;
     private String school;
+    private Integer stateId;
+    private Integer districtId;
+    private Integer mandalId;
+    private Integer schoolId;
+    private Integer academicYearId;
     private String className;
-    private String guardianFirstName;
-    private String guardianLastName;
+    private String guardianFullName;
     private String guardianPhone;
     private String relationship;
     private String occupation;
     private String address;
-    private String rollNumber;
+    private String admissionNo;
     private String admissionType;
     private String status;
     private String remarks;

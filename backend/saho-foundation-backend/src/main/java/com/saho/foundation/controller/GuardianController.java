@@ -26,16 +26,14 @@ public class GuardianController {
     public GuardianDto createGuardian(@RequestBody GuardianDto dto) {
         guardianRepository.createOrUpdateGuardian(
                 null,
-                dto.getFirstName(),
-                dto.getLastName(),
+                dto.getFullName(),
                 dto.getPhoneNumber(),
                 dto.getRelationshipId(),
                 dto.getOcc(),
                 dto.getAddr()
         );
-        Guardian guardian = guardianRepository.findTopByFirstNameAndLastNameAndPhoneNumberOrderByGuardianIdDesc(
-                dto.getFirstName(),
-                dto.getLastName(),
+        Guardian guardian = guardianRepository.findTopByFullNameAndPhoneNumberOrderByGuardianIdDesc(
+                dto.getFullName(),
                 dto.getPhoneNumber()
         ).orElseThrow(() -> new IllegalStateException("Guardian not found after create"));
         return toDto(guardian);
@@ -45,8 +43,7 @@ public class GuardianController {
     public GuardianDto updateGuardian(@PathVariable Integer guardianId, @RequestBody GuardianDto dto) {
         guardianRepository.createOrUpdateGuardian(
                 guardianId,
-                dto.getFirstName(),
-                dto.getLastName(),
+                dto.getFullName(),
                 dto.getPhoneNumber(),
                 dto.getRelationshipId(),
                 dto.getOcc(),
@@ -54,9 +51,8 @@ public class GuardianController {
         );
         return guardianRepository.findById(guardianId)
                 .map(this::toDto)
-                .orElseGet(() -> guardianRepository.findTopByFirstNameAndLastNameAndPhoneNumberOrderByGuardianIdDesc(
-                        dto.getFirstName(),
-                        dto.getLastName(),
+                .orElseGet(() -> guardianRepository.findTopByFullNameAndPhoneNumberOrderByGuardianIdDesc(
+                        dto.getFullName(),
                         dto.getPhoneNumber()
                 ).map(this::toDto).orElseThrow(() -> new IllegalStateException("Guardian not found after update")));
     }
@@ -71,8 +67,7 @@ public class GuardianController {
     private GuardianDto toDto(Guardian guardian) {
         return GuardianDto.builder()
                 .guardianId(guardian.getGuardianId())
-                .firstName(guardian.getFirstName())
-                .lastName(guardian.getLastName())
+                .fullName(guardian.getFullName())
                 .phoneNumber(guardian.getPhoneNumber())
                 .relationshipId(guardian.getRelationshipId())
                 .occ(guardian.getOcc())
@@ -82,4 +77,5 @@ public class GuardianController {
                 .updatedAt(guardian.getUpdatedAt())
                 .build();
     }
+
 }

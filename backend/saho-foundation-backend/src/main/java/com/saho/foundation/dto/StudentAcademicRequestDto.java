@@ -15,7 +15,7 @@ public class StudentAcademicRequestDto {
     private Integer academicYearId;
     private Integer schoolId;
     private Integer classId;
-    private String rollNumber;
+    private String admissionNo;
     private String admissionType;
     private String status;
     private String remarks;

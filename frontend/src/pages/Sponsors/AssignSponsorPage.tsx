@@ -4,7 +4,7 @@ import { FiArrowLeft, FiArrowRight, FiCheck, FiMapPin, FiRefreshCw, FiX } from '
 import { getSponsors } from '../../api/sponsorApi';
 import { getStudentIds, getStudents } from '../../api/studentApi';
 import { assignSponsor } from '../../api/studentSponsorApi';
-import { getStates, getDistricts, getMandals, getVillages, getSchools } from '../../api/locationApi';
+import { getStates, getDistricts, getMandals, getSchoolsByMandal } from '../../api/locationApi';
 import Button from '../../components/common/Button';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import DataTable from '../../components/common/DataTable';
@@ -83,7 +83,6 @@ export default function AssignSponsorPage() {
     st_id: '',
     dist_id: '',
     mndl_id: '',
-    vil_id: '',
     sch_id: '',
   };
   const [pending, setPending] = useState(filtersDefault);
@@ -91,7 +90,6 @@ export default function AssignSponsorPage() {
   const [states, setStates] = useState<any[]>([]);
   const [districts, setDistricts] = useState<any[]>([]);
   const [mandals, setMandals] = useState<any[]>([]);
-  const [villages, setVillages] = useState<any[]>([]);
   const [schools, setSchools] = useState<any[]>([]);
 
   const nav = useNavigate();
@@ -178,25 +176,14 @@ export default function AssignSponsorPage() {
 
   useEffect(() => {
     if (!pending.mndl_id) {
-      setVillages([]);
-      return;
-    }
-    const ids = csvValues(pending.mndl_id).map(Number).filter(Boolean);
-    Promise.all(ids.map((id) => getVillages(id)))
-      .then((results) => setVillages(Array.from(new Map(results.flat().map((v) => [v.vilId ?? v.vil_id, v])).values())))
-      .catch(() => setVillages([]));
-  }, [pending.mndl_id]);
-
-  useEffect(() => {
-    if (!pending.vil_id) {
       setSchools([]);
       return;
     }
-    const ids = csvValues(pending.vil_id).map(Number).filter(Boolean);
-    Promise.all(ids.map((id) => getSchools(id)))
+    const ids = csvValues(pending.mndl_id).map(Number).filter(Boolean);
+    Promise.all(ids.map((id) => getSchoolsByMandal(id)))
       .then((results) => setSchools(Array.from(new Map(results.flat().map((s) => [s.schId ?? s.sch_id, s])).values())))
       .catch(() => setSchools([]));
-  }, [pending.vil_id]);
+  }, [pending.mndl_id]);
 
   const visibleSponsors = useMemo(() => {
     const q = sponsorSearch.trim().toLowerCase();
@@ -243,10 +230,6 @@ export default function AssignSponsorPage() {
     () => mandals.map((m) => ({ value: String(m.mndlId ?? m.mndl_id), label: m.mndlName ?? m.mndl_name })),
     [mandals],
   );
-  const villageOptions = useMemo<FilterOption[]>(
-    () => villages.map((v) => ({ value: String(v.vilId ?? v.vil_id), label: v.vilName ?? v.vil_name })),
-    [villages],
-  );
   const schoolOptions = useMemo<FilterOption[]>(
     () => schools.map((s) => ({ value: String(s.schId ?? s.sch_id), label: s.schName ?? s.sch_name })),
     [schools],
@@ -254,8 +237,7 @@ export default function AssignSponsorPage() {
 
   const showDistrictFilter = csvValues(pending.st_id).length > 0;
   const showMandalFilter = csvValues(pending.dist_id).length > 0;
-  const showVillageFilter = csvValues(pending.mndl_id).length > 0;
-  const showSchoolFilter = csvValues(pending.vil_id).length > 0;
+  const showSchoolFilter = csvValues(pending.mndl_id).length > 0;
 
   const pageIds = pageStudents.map((s) => s.student_id);
   const allSelected = globalSelection || checkedStudents.length >= total;
@@ -601,14 +583,14 @@ export default function AssignSponsorPage() {
               setPending({ ...pending, class_id: value }),
             )}
             {filterSelect('state', 'State', pending.st_id, stateOptions, (value) =>
-              setPending({ ...pending, st_id: value, dist_id: '', mndl_id: '', vil_id: '', sch_id: '' }),
+              setPending({ ...pending, st_id: value, dist_id: '', mndl_id: '', sch_id: '' }),
             )}
             {filterSelect(
               'district',
               'District',
               pending.dist_id,
               districtOptions,
-              (value) => setPending({ ...pending, dist_id: value, mndl_id: '', vil_id: '', sch_id: '' }),
+              (value) => setPending({ ...pending, dist_id: value, mndl_id: '', sch_id: '' }),
               !showDistrictFilter,
             )}
             {filterSelect(
@@ -616,16 +598,8 @@ export default function AssignSponsorPage() {
               'Mandal',
               pending.mndl_id,
               mandalOptions,
-              (value) => setPending({ ...pending, mndl_id: value, vil_id: '', sch_id: '' }),
+              (value) => setPending({ ...pending, mndl_id: value, sch_id: '' }),
               !showMandalFilter,
-            )}
-            {filterSelect(
-              'village',
-              'Village',
-              pending.vil_id,
-              villageOptions,
-              (value) => setPending({ ...pending, vil_id: value, sch_id: '' }),
-              !showVillageFilter,
             )}
             {filterSelect(
               'school',

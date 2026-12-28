@@ -31,16 +31,17 @@ import '../../styles/dashboard.css';
 /* ---------- Data helpers ---------- */
 
 function normalize(data?: Partial<DashboardData> | null): DashboardData {
+  const studentsByLocation = data?.studentsByLocation ?? [];
   return {
     studentSummary: {
       totalStudents: data?.studentSummary?.totalStudents ?? 0,
       boysCount: data?.studentSummary?.boysCount ?? 0,
       girlsCount: data?.studentSummary?.girlsCount ?? 0,
     },
-    villageSummary: {
-      totalVillages: data?.villageSummary?.totalVillages ?? 0,
-      totalMandals: data?.villageSummary?.totalMandals ?? 0,
-      totalDistricts: data?.villageSummary?.totalDistricts ?? 0,
+    locationSummary: {
+      totalSchools: data?.locationSummary?.totalSchools ?? 0,
+      totalMandals: data?.locationSummary?.totalMandals ?? studentsByLocation.length,
+      totalDistricts: data?.locationSummary?.totalDistricts ?? 0,
     },
     studentCategory: {
       orphanCount: data?.studentCategory?.orphanCount ?? 0,
@@ -53,7 +54,7 @@ function normalize(data?: Partial<DashboardData> | null): DashboardData {
       age14To15: data?.ageDistribution?.age14To15 ?? 0,
       age16Plus: data?.ageDistribution?.age16Plus ?? 0,
     },
-    studentsByLocation: data?.studentsByLocation ?? [],
+    studentsByLocation,
     yearlyStudentData: [...(data?.yearlyStudentData ?? [])].sort((a, b) => a.year - b.year),
   };
 }
@@ -205,7 +206,7 @@ export default function DashboardPage() {
   );
 
   /* Derived values */
-  const { studentSummary, villageSummary, studentCategory, ageDistribution } = dashboard;
+  const { studentSummary, locationSummary, studentCategory, ageDistribution } = dashboard;
   const total = studentSummary.totalStudents;
   const supportedCount = studentCategory.orphanCount + studentCategory.semiOrphanCount;
 
@@ -299,7 +300,7 @@ export default function DashboardPage() {
             ) : (
               <>
                 Together we're supporting <b>{formatNumber(total)} students</b> across{' '}
-                <b>{formatNumber(villageSummary.totalVillages)} villages</b>.
+                <b>{formatNumber(locationSummary.totalMandals)} mandals</b>.
                 {nextEvent ? (
                   <>
                     {' '}
@@ -365,16 +366,16 @@ export default function DashboardPage() {
           <StatCard
             icon={<FiMapPin />}
             tone="earth"
-            label="Villages reached"
+            label="Mandals covered"
             loading={loading}
             unavailable={unavailable}
-            onClick={() => navigate('/masters/village')}
-            actionLabel={`Villages reached: ${villageSummary.totalVillages}. Open villages`}
-            value={formatNumber(villageSummary.totalVillages)}
+            onClick={() => navigate('/masters/mandal')}
+            actionLabel={`Mandals covered: ${locationSummary.totalMandals}. Open mandals`}
+            value={formatNumber(locationSummary.totalMandals)}
             note={
               <span>
-                Across <b>{formatNumber(villageSummary.totalMandals)}</b> mandals in{' '}
-                <b>{formatNumber(villageSummary.totalDistricts)}</b> districts
+                Across <b>{formatNumber(locationSummary.totalMandals)}</b> mandals in{' '}
+                <b>{formatNumber(locationSummary.totalDistricts)}</b> districts
               </span>
             }
           />

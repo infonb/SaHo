@@ -14,17 +14,15 @@ public interface GuardianRepository extends JpaRepository<Guardian, Integer> {
     @Procedure(procedureName = "createorupdateguardian")
     void createOrUpdateGuardian(
             @Param("p_guardian_id") Integer guardianId,
-            @Param("p_first_name") String firstName,
-            @Param("p_last_name") String lastName,
+            @Param("p_full_name") String fullName,
             @Param("p_phone_number") String phoneNumber,
             @Param("p_relationship_id") Integer relationshipId,
             @Param("p_occ") String occ,
             @Param("p_addr") String addr
     );
 
-    Optional<Guardian> findTopByFirstNameAndLastNameAndPhoneNumberOrderByGuardianIdDesc(
-            String firstName,
-            String lastName,
+    Optional<Guardian> findTopByFullNameAndPhoneNumberOrderByGuardianIdDesc(
+            String fullName,
             String phoneNumber
     );
 

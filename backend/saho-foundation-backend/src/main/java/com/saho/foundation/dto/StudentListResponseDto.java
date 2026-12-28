@@ -31,7 +31,7 @@ public class StudentListResponseDto {
     private Integer classId;
     private Integer academicYearId;
     private String academicYearName;
-    private String rollNumber;
+    private String admissionNo;
     private String admissionType;
     private String status;
     private String annualResult;
@@ -52,6 +52,10 @@ public class StudentListResponseDto {
     private Integer guardianId;
     private String schName;
     private String schAddress;
+    private String headmasterName;
+    private String headmasterPhone;
+    private String margadarsiTeacherName;
+    private String margadarsiTeacherPhone;
     private String className;
     private String guardianName;
     private String guardianPhone;

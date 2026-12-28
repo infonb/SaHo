@@ -48,9 +48,6 @@ public class Reminder {
     @Column(name = "mndl_ids_csv")
     private String mndlIdsCsv;
 
-    @Column(name = "vil_ids_csv")
-    private String vilIdsCsv;
-
     @Column(name = "sch_ids_csv")
     private String schIdsCsv;
 

@@ -16,8 +16,7 @@ import { FiSearch, FiX } from 'react-icons/fi';
 import { LuImage, LuSchool, LuUser } from 'react-icons/lu';
 
 export interface StudentFormState {
-  first_name: string;
-  last_name: string;
+  full_name: string;
   email: string;
   student_phone: string;
   dob: string;
@@ -34,9 +33,8 @@ export interface StudentFormState {
   st_id: string;
   dist_id: string;
   mndl_id: string;
-  vil_id: string;
   sch_id: string;
-  roll_number: string;
+  admission_no: string;
   admission_type: string;
   status: string;
   student_note: string;
@@ -50,8 +48,7 @@ export interface StudentFormState {
   mother_is_guardian: string;
   mother_occupation: string;
   mother_status: string;
-  guardian_first: string;
-  guardian_last: string;
+  guardian_full_name: string;
   relation: string;
   phone: string;
   occ: string;
@@ -86,7 +83,6 @@ interface StudentProfileSectionsProps {
   states?: [string, string][];
   districts?: [string, string][];
   mandals?: [string, string][];
-  villages?: [string, string][];
   relationships?: [string, string][];
   castes?: [string, string][];
   classes?: [string, string][];
@@ -196,7 +192,6 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
     states = [],
     districts = [],
     mandals = [],
-    villages = [],
     relationships = [],
     occupations = [],
     statuses = [],
@@ -212,7 +207,7 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
   if (!form || !set) return null;
   const readOnly = isViewMode(mode);
   const isEdit = mode === 'edit';
-  const studentDisplayName = [form.first_name, form.last_name].filter(Boolean).join(' ') || 'Student';
+  const studentDisplayName = form.full_name || 'Student';
 
   const religionOptions = RELIGION_OPTIONS;
   const casteOptions = props.castes ?? ['SC', 'ST', 'BC-A', 'BC-B', 'BC-C', 'BC-D', 'OC', 'Other'];
@@ -367,28 +362,16 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
           >
             <div className="ui-formGrid">
               <Field
-                fieldKey="first_name"
-                label="First Name*"
-                value={form.first_name}
-                onChange={(v) => set('first_name', v)}
-                onBlur={() => touch?.('first_name')}
+                fieldKey="full_name"
+                label="Full Name*"
+                value={form.full_name}
+                onChange={(v) => set('full_name', v)}
+                onBlur={() => touch?.('full_name')}
                 readOnly={readOnly}
                 alphabeticOnly
-                maxLength={NAME_MAX_LENGTH}
-                error={showMessage('first_name') ? errors.first_name : undefined}
-                state={getFieldState('first_name')}
-              />
-              <Field
-                fieldKey="last_name"
-                label="Last Name*"
-                value={form.last_name}
-                onChange={(v) => set('last_name', v)}
-                onBlur={() => touch?.('last_name')}
-                readOnly={readOnly}
-                alphabeticOnly
-                maxLength={NAME_MAX_LENGTH}
-                error={showMessage('last_name') ? errors.last_name : undefined}
-                state={getFieldState('last_name')}
+                maxLength={NAME_MAX_LENGTH * 2}
+                error={showMessage('full_name') ? errors.full_name : undefined}
+                state={getFieldState('full_name')}
               />
               <Field
                 fieldKey="email"
@@ -601,17 +584,6 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
               state={getFieldState('mndl_id')}
             />
             <Select
-              fieldKey="vil_id"
-              label="Village*"
-              value={form.vil_id}
-              onChange={(v) => set('vil_id', v)}
-              onBlur={() => touch?.('vil_id')}
-              options={villages}
-              readOnly={readOnly}
-              error={showMessage('vil_id') ? errors.vil_id : undefined}
-              state={getFieldState('vil_id')}
-            />
-            <Select
               fieldKey="sch_id"
               label="School*"
               value={form.sch_id}
@@ -637,14 +609,14 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
               />
             ) : null}
             <Field
-              fieldKey="roll_number"
-              label="Roll Number"
-              value={form.roll_number}
-              onChange={(v) => set('roll_number', v)}
-              onBlur={() => touch?.('roll_number')}
+              fieldKey="admission_no"
+              label="Admission Number"
+              value={form.admission_no}
+              onChange={(v) => set('admission_no', v)}
+              onBlur={() => touch?.('admission_no')}
               readOnly={readOnly}
-              error={showMessage('roll_number') ? errors.roll_number : undefined}
-              state={getFieldState('roll_number')}
+              error={showMessage('admission_no') ? errors.admission_no : undefined}
+              state={getFieldState('admission_no')}
             />
             <Select
               fieldKey="admission_type"
@@ -805,28 +777,16 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
           >
             <div className="ui-formGrid">
               <Field
-                fieldKey="guardian_first"
-                label="Guardian First Name*"
-                value={form.guardian_first}
-                onChange={(v) => set('guardian_first', v)}
-                onBlur={() => touch?.('guardian_first')}
+                fieldKey="guardian_full_name"
+                label="Guardian Full Name*"
+                value={form.guardian_full_name}
+                onChange={(v) => set('guardian_full_name', v)}
+                onBlur={() => touch?.('guardian_full_name')}
                 readOnly={readOnly}
                 alphabeticOnly
-                maxLength={NAME_MAX_LENGTH}
-                error={showMessage('guardian_first') ? errors.guardian_first : undefined}
-                state={getFieldState('guardian_first')}
-              />
-              <Field
-                fieldKey="guardian_last"
-                label="Guardian Last Name*"
-                value={form.guardian_last}
-                onChange={(v) => set('guardian_last', v)}
-                onBlur={() => touch?.('guardian_last')}
-                readOnly={readOnly}
-                alphabeticOnly
-                maxLength={NAME_MAX_LENGTH}
-                error={showMessage('guardian_last') ? errors.guardian_last : undefined}
-                state={getFieldState('guardian_last')}
+                maxLength={NAME_MAX_LENGTH * 2}
+                error={showMessage('guardian_full_name') ? errors.guardian_full_name : undefined}
+                state={getFieldState('guardian_full_name')}
               />
               <Select
                 fieldKey="relation"
@@ -932,9 +892,8 @@ function formatAadhaar(value: string) {
 }
 
 function formatAlphabeticName(value: string) {
-  const lettersOnly = value.replace(/[^A-Za-z]/g, '');
-  if (!lettersOnly) return '';
-  return lettersOnly.charAt(0).toUpperCase() + lettersOnly.slice(1).toLowerCase();
+  const lettersAndSpaces = value.replace(/[^A-Za-z ]/g, '').replace(/ {2,}/g, ' ');
+  return lettersAndSpaces.replace(/(^|\s)([a-z])/g, (_, prefix: string, letter: string) => `${prefix}${letter.toUpperCase()}`);
 }
 
 function normalizeDateValue(value: string) {

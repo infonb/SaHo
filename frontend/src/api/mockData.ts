@@ -1,4 +1,4 @@
-import type { DistrictMaster, Guardian, MandalMaster, RelationshipMaster, Reminder, SchoolMaster, Sponsor, StateMaster, Student, StudentSponsor, StudentView, User, VillageMaster } from '../types';
+import type { DistrictMaster, Guardian, MandalMaster, RelationshipMaster, Reminder, SchoolMaster, Sponsor, StateMaster, Student, StudentSponsor, StudentView, User } from '../types';
 import studentBoy from '../assets/student-boy.svg';
 import studentBoy2 from '../assets/student-boy-2.svg';
 import studentGirl from '../assets/student-girl.svg';
@@ -20,15 +20,10 @@ export const MOCK_MANDALS: MandalMaster[] = [
   { mndl_id: 2, mndl_name: 'Jammikunta', dist_id: 2, created_at: '2024-01-01', updated_at: null },
   { mndl_id: 3, mndl_name: 'Miryalaguda', dist_id: 3, created_at: '2024-01-01', updated_at: null },
 ] as unknown as MandalMaster[];
-export const MOCK_VILLAGES: VillageMaster[] = [
-  { vil_id: 1, vil_name: 'Dharmasagar', vil_pincode: 506001, mndl_id: 1, created_at: '2024-01-01', updated_at: null },
-  { vil_id: 2, vil_name: 'Gangadhara', vil_pincode: 505122, mndl_id: 2, created_at: '2024-01-01', updated_at: null },
-  { vil_id: 3, vil_name: 'Nereducharla', vil_pincode: 508112, mndl_id: 3, created_at: '2024-01-01', updated_at: null },
-] as unknown as VillageMaster[];
 export const MOCK_SCHOOLS: SchoolMaster[] = [
-  { sch_id: 1, sch_name: 'ZP High School Warangal', sch_address: 'Hanamkonda, Warangal, Telangana 506001', vil_id: 1, created_at: '2024-01-01', updated_at: null },
-  { sch_id: 2, sch_name: "St. Joseph's High School", sch_address: 'Jammikunta, Karimnagar, Telangana 505122', vil_id: 2, created_at: '2024-01-01', updated_at: null },
-  { sch_id: 3, sch_name: 'Kasturba Vidyalaya', sch_address: 'Nereducharla, Nalgonda, Telangana 508112', vil_id: 3, created_at: '2024-01-01', updated_at: null },
+  { sch_id: 1, sch_name: 'ZP High School Warangal', sch_address: 'Hanamkonda, Warangal, Telangana 506001', mndl_id: 1, created_at: '2024-01-01', updated_at: null },
+  { sch_id: 2, sch_name: "St. Joseph's High School", sch_address: 'Jammikunta, Karimnagar, Telangana 505122', mndl_id: 2, created_at: '2024-01-01', updated_at: null },
+  { sch_id: 3, sch_name: 'Kasturba Vidyalaya', sch_address: 'Nereducharla, Nalgonda, Telangana 508112', mndl_id: 3, created_at: '2024-01-01', updated_at: null },
 ] as unknown as SchoolMaster[];
 export const MOCK_RELATIONSHIPS: RelationshipMaster[] = [
   { relationship_id: 1, relationship_name: 'Mother', relationship_code: 'MTH', description: null, is_active: true, created_at: '2024-01-01', updated_at: null },
@@ -167,8 +162,7 @@ export let MOCK_REMINDERS: Reminder[] = [
 
 export const buildStudentView = (s: Student): StudentView => {
   const school = MOCK_SCHOOLS.find(sc => sc.sch_id === s.sch_id)!;
-  const village = MOCK_VILLAGES.find(v => v.vil_id === school.vil_id)!;
-  const mandal = MOCK_MANDALS.find(m => m.mndl_id === village.mndl_id)!;
+  const mandal = MOCK_MANDALS.find(m => m.mndl_id === school.mndl_id)!;
   const district = MOCK_DISTRICTS.find(d => d.dist_id === mandal.dist_id)!;
   const state = MOCK_STATES.find(st => st.st_id === district.st_id)!;
   const guardian = MOCK_GUARDIANS.find(g => g.guardian_id === s.guardian_id)!;
@@ -177,7 +171,7 @@ export const buildStudentView = (s: Student): StudentView => {
   const sponsor = assignment ? MOCK_SPONSORS.find(sp => sp.sponsor_id === assignment.spn_id) : null;
   return {
     student_id: s.student_id, full_name: [s.first_name, s.middle_name, s.last_name].filter(Boolean).join(' '), email: s.email, dob: s.dob, gender: s.gender, aadhaar_number: s.aadhaar_number, caste: s.caste, religion: s.religion, blood_group: s.blood_group, class_id: s.class_id, orphan_status: s.orphan_status, image_url: s.image_url, is_active: s.is_active, created_at: s.created_at, created_by: s.created_by,
-    sch_id: school.sch_id ?? school.schId, sch_name: school.sch_name ?? school.schName, sch_address: school.sch_address ?? school.schAddress, vil_id: village.vil_id ?? village.vilId, vil_name: village.vil_name ?? village.vilName, mndl_id: mandal.mndl_id ?? mandal.mndlId, mndl_name: mandal.mndl_name ?? mandal.mndlName, dist_id: district.dist_id ?? district.distId, dist_name: district.dist_name ?? district.distName, st_id: state.st_id ?? state.stId, st_name: state.st_name ?? state.stName,
+    sch_id: school.sch_id ?? school.schId, sch_name: school.sch_name ?? school.schName, sch_address: school.sch_address ?? school.schAddress, vil_id: 0, vil_name: '', mndl_id: mandal.mndl_id ?? mandal.mndlId, mndl_name: mandal.mndl_name ?? mandal.mndlName, dist_id: district.dist_id ?? district.distId, dist_name: district.dist_name ?? district.distName, st_id: state.st_id ?? state.stId, st_name: state.st_name ?? state.stName,
     guardian_id: guardian.guardian_id, guardian_full_name: [guardian.first_name, guardian.middle_name, guardian.last_name].filter(Boolean).join(' '), guardian_phone: guardian.phone_number, guardian_relation_name: rel.relationship_name, guardian_occ: guardian.occ,
     sponsor_id: sponsor?.sponsor_id ?? null,
     sponsorName: sponsor?.sponsorName ?? null,

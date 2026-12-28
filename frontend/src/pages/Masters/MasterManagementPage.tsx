@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   checkMasterDependencies,
@@ -10,7 +10,7 @@ import {
   type DependencyCheck,
   type MasterPage,
 } from '../../api/masterApi';
-import { getStates, getDistricts, getMandals, getVillages } from '../../api/locationApi';
+import { getStates, getDistricts, getMandals } from '../../api/locationApi';
 import { getClassesByCourse } from '../../api/studentService';
 import Button from '../../components/common/Button';
 import { FormField, SelectMenu, cleanLabel } from '../../components/form';
@@ -56,12 +56,12 @@ const asOption = (item: Record<string, any>, valueKey = 'id', labelKey = 'name')
 
 function LocationCascade({
   fieldLabel,
-  initialVillageId,
+  initialMandalId,
   onChange,
 }: {
   fieldLabel: string;
-  initialVillageId?: string;
-  onChange: (villageId: string) => void;
+  initialMandalId?: string;
+  onChange: (mandalId: string) => void;
 }) {
   const [states, setStates] = useState<Option[]>([]);
   const [stateId, setStateId] = useState('');
@@ -69,8 +69,6 @@ function LocationCascade({
   const [districtId, setDistrictId] = useState('');
   const [mandals, setMandals] = useState<Option[]>([]);
   const [mandalId, setMandalId] = useState('');
-  const [villages, setVillages] = useState<Option[]>([]);
-  const [villageId, setVillageId] = useState('');
 
   useEffect(() => {
     getStates()
@@ -101,29 +99,16 @@ function LocationCascade({
   }, [districtId]);
 
   useEffect(() => {
-    if (!mandalId) {
-      setVillages([]);
-      setVillageId('');
-      return;
-    }
-    getVillages(Number(mandalId))
-      .then((data) => setVillages(data.map((v: any) => asOption(v, 'vilId', 'vilName'))))
-      .catch(() => setVillages([]));
-  }, [mandalId]);
-
-  useEffect(() => {
-    if (!initialVillageId || stateId) return;
+    if (!initialMandalId || stateId) return;
     let mounted = true;
     (async () => {
       try {
-        const v = await getMasterDetail('village', Number(initialVillageId));
-        const m = await getMasterDetail('mandal', Number(v.mandalId));
+        const m = await getMasterDetail('mandal', Number(initialMandalId));
         const d = await getMasterDetail('district', Number(m.districtId));
         if (!mounted) return;
         setStateId(String(d.stateId));
         setDistrictId(String(m.districtId));
-        setMandalId(String(v.mandalId));
-        setVillageId(String(v.id));
+        setMandalId(String(m.id));
       } catch {
         /* ignore */
       }
@@ -131,7 +116,7 @@ function LocationCascade({
     return () => {
       mounted = false;
     };
-  }, [initialVillageId, stateId]);
+  }, [initialMandalId, stateId]);
 
   const select = (
     id: string,
@@ -141,7 +126,7 @@ function LocationCascade({
     onChangeValue: (v: string) => void,
     waitingFor?: string,
   ) => (
-    <FormField inputId={`loc-${id}`} label={label} required={id === 'village'}>
+    <FormField inputId={`loc-${id}`} label={label} required={id === 'mandal'}>
       <SelectMenu
         inputId={`loc-${id}`}
         value={value}
@@ -161,7 +146,6 @@ function LocationCascade({
           setStateId(v);
           setDistrictId('');
           setMandalId('');
-          setVillageId('');
         })}
         {select(
           'district',
@@ -171,7 +155,6 @@ function LocationCascade({
           (v) => {
             setDistrictId(v);
             setMandalId('');
-            setVillageId('');
           },
           stateId ? undefined : 'state',
         )}
@@ -182,20 +165,9 @@ function LocationCascade({
           mandalId,
           (v) => {
             setMandalId(v);
-            setVillageId('');
-          },
-          districtId ? undefined : 'district',
-        )}
-        {select(
-          'village',
-          'Village',
-          villages,
-          villageId,
-          (v) => {
-            setVillageId(v);
             onChange(v);
           },
-          mandalId ? undefined : 'mandal',
+          districtId ? undefined : 'district',
         )}
       </div>
     </div>
@@ -208,14 +180,31 @@ type FieldProps = {
   setValue: (value: any) => void;
   options: Option[];
   classOptions: Option[];
+  error?: string;
+  onBlur?: () => void;
+  capitalizeName?: boolean;
+  onInvalidPhone?: () => void;
 };
 
-function FieldInput({ field, value, setValue, options, classOptions }: FieldProps) {
+const SCHOOL_PHONE_KEYS = new Set(['headmasterPhone', 'margadarsiTeacherPhone']);
+const SCHOOL_NAME_KEYS = new Set(['name', 'headmasterName', 'margadarsiTeacherName']);
+const PHONE_ERROR = 'Phone number must contain exactly 10 digits.';
+
+function titleCaseWords(value: string) {
+  return value.replace(/\S+/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+}
+
+function phoneError(value: unknown) {
+  const phone = String(value ?? '').trim();
+  return phone && !/^\d{10}$/.test(phone) ? PHONE_ERROR : '';
+}
+
+function FieldInput({ field, value, setValue, options, classOptions, error, onBlur, capitalizeName, onInvalidPhone }: FieldProps) {
   const { label, type } = field;
   const source = type.kind === 'select' ? (type.source as MasterSelectSource) : null;
 
   if (source?.kind === 'locationCascade') {
-    return <LocationCascade fieldLabel={label} initialVillageId={value} onChange={setValue} />;
+    return <LocationCascade fieldLabel={label} initialMandalId={value} onChange={setValue} />;
   }
 
   const inputId = `master-${field.key}`;
@@ -259,13 +248,30 @@ function FieldInput({ field, value, setValue, options, classOptions }: FieldProp
       );
     default:
       return (
-        <FormField inputId={inputId} label={label}>
+        <FormField inputId={inputId} label={label} error={error}>
           <input
             id={inputId}
             className="ui-input"
             type={type.kind === 'number' ? 'number' : type.kind === 'date' ? 'date' : 'text'}
             value={value ?? ''}
-            onChange={(e) => setValue(e.target.value)}
+            inputMode={field.key === 'headmasterPhone' || field.key === 'margadarsiTeacherPhone' ? 'numeric' : undefined}
+            onChange={(e) => {
+              let nextValue = e.target.value;
+              if (SCHOOL_PHONE_KEYS.has(field.key)) {
+                nextValue = nextValue.replace(/\D/g, '');
+                if (nextValue.length > 10) {
+                  onInvalidPhone?.();
+                  return;
+                }
+              }
+              if (capitalizeName && field.type.kind === 'text') nextValue = titleCaseWords(nextValue);
+              setValue(nextValue);
+            }}
+            onBlur={() => {
+              if (capitalizeName && field.type.kind === 'text') setValue(titleCaseWords(String(value ?? '')));
+              onBlur?.();
+            }}
+            aria-invalid={!!error}
           />
         </FormField>
       );
@@ -290,6 +296,7 @@ export default function MasterManagementPage() {
   const [modal, setModal] = useState<{ mode: 'add' | 'edit' | 'view'; record?: Record<string, any> } | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
   const [options, setOptions] = useState<Record<string, Option[]>>({});
@@ -415,6 +422,7 @@ export default function MasterManagementPage() {
     });
     setForm(empty);
     setFormError('');
+    setFieldErrors({});
     setModal({ mode: 'add' });
   };
 
@@ -426,6 +434,7 @@ export default function MasterManagementPage() {
     if (values.classOrder === null) values.classOrder = '';
     setForm(values);
     setFormError('');
+    setFieldErrors({});
     setModal({ mode: 'edit', record });
   };
 
@@ -435,10 +444,21 @@ export default function MasterManagementPage() {
 
   const setField = (key: string, value: any) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if (fieldErrors[key]) setFieldErrors((prev) => ({ ...prev, [key]: phoneError(value) }));
   };
 
   const submit = async () => {
     setFormError('');
+    const nextFieldErrors: Record<string, string> = {};
+    if (type === 'school') {
+      for (const key of SCHOOL_PHONE_KEYS) {
+        const error = phoneError(form[key]) || fieldErrors[key];
+        if (error) nextFieldErrors[key] = error;
+      }
+    }
+    setFieldErrors(nextFieldErrors);
+    if (Object.keys(nextFieldErrors).length > 0) return;
+
     const body: Record<string, any> = {};
     for (const f of config.fields) {
       const value = form[f.key];
@@ -672,11 +692,16 @@ export default function MasterManagementPage() {
       >
         {modal?.mode === 'view' ? (
           <dl className="ui-detailGrid">
-            {config.fields.map((f) => (
-              <div key={f.key}>
-                <dt>{cleanLabel(f.label)}</dt>
-                <dd>{formatCell(f, modal.record ?? {})}</dd>
-              </div>
+            {config.fields.map((f, index) => (
+              <Fragment key={f.key}>
+                {f.section && config.fields[index - 1]?.section !== f.section ? (
+                  <div className="ui-fullRow"><dt>{f.section}</dt><dd /></div>
+                ) : null}
+                <div>
+                  <dt>{cleanLabel(f.label)}</dt>
+                  <dd>{formatCell(f, modal.record ?? {})}</dd>
+                </div>
+              </Fragment>
             ))}
           </dl>
         ) : (
@@ -691,19 +716,31 @@ export default function MasterManagementPage() {
           >
             {formError ? <Alert>{formError}</Alert> : null}
             <div className="ui-formGrid">
-              {config.fields.map((f) => {
+              {config.fields.map((f, index) => {
                 const source = f.type.kind === 'select' ? (f.type.source as MasterSelectSource) : null;
                 const masterKey = source?.kind === 'master' ? source.type : '';
                 const fieldOptions = masterKey ? (options[masterKey] ?? []) : [];
                 return (
-                  <FieldInput
-                    key={f.key}
-                    field={f}
-                    value={form[f.key]}
-                    setValue={(v) => setField(f.key, v)}
-                    options={fieldOptions}
-                    classOptions={classOptions}
-                  />
+                  <Fragment key={f.key}>
+                    {f.section && config.fields[index - 1]?.section !== f.section ? (
+                      <h3 className="ui-fullRow">{f.section}</h3>
+                    ) : null}
+                    <FieldInput
+                      field={f}
+                      value={form[f.key]}
+                      setValue={(v) => setField(f.key, v)}
+                      options={fieldOptions}
+                      classOptions={classOptions}
+                      error={fieldErrors[f.key]}
+                      capitalizeName={type === 'school' && SCHOOL_NAME_KEYS.has(f.key)}
+                      onBlur={() => {
+                        if (SCHOOL_PHONE_KEYS.has(f.key)) {
+                          setFieldErrors((prev) => ({ ...prev, [f.key]: phoneError(form[f.key]) || prev[f.key] || '' }));
+                        }
+                      }}
+                      onInvalidPhone={() => setFieldErrors((prev) => ({ ...prev, [f.key]: PHONE_ERROR }))}
+                    />
+                  </Fragment>
                 );
               })}
             </div>

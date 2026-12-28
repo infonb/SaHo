@@ -14,8 +14,7 @@ import java.time.LocalDateTime;
 public class GuardianDto {
 
     private Integer guardianId;
-    private String firstName;
-    private String lastName;
+    private String fullName;
     private String phoneNumber;
     private Integer relationshipId;
     private String occ;

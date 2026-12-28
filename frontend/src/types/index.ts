@@ -53,8 +53,8 @@ export interface SchoolMaster {
   sch_name?: string;
   schAddress: string;
   sch_address?: string;
-  vilId: number;
-  vil_id?: number;
+  mndlId: number;
+  mndl_id?: number;
   createdAt: string;
   created_at?: string;
   updatedAt: string | null;
@@ -182,7 +182,6 @@ export interface StudentFilters {
   dist_id: string;
   st_id: string;
   mndl_id: string;
-  vil_id: string;
   sch_id: string;
   orphan_status: string;
   parent_type: string;
@@ -210,8 +209,8 @@ export interface DashboardData {
     boysCount: number;
     girlsCount: number;
   };
-  villageSummary: {
-    totalVillages: number;
+  locationSummary: {
+    totalSchools: number;
     totalMandals: number;
     totalDistricts: number;
   };

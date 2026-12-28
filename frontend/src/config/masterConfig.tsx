@@ -2,7 +2,6 @@ export type MasterType =
   | 'state'
   | 'district'
   | 'mandal'
-  | 'village'
   | 'school'
   | 'course'
   | 'class'
@@ -20,13 +19,14 @@ export interface MasterColumn {
   width?: string;
 }
 
-export type MasterField =
+export type MasterField = (
   | { key: string; label: string; required?: boolean; type: { kind: 'text' } }
   | { key: string; label: string; required?: boolean; type: { kind: 'number' } }
   | { key: string; label: string; required?: boolean; type: { kind: 'date' } }
   | { key: string; label: string; required?: boolean; type: { kind: 'textarea' } }
   | { key: string; label: string; required?: boolean; type: { kind: 'checkbox' } }
-  | { key: string; label: string; required?: boolean; resolvedKey?: string; type: { kind: 'select'; source: MasterSelectSource } };
+  | { key: string; label: string; required?: boolean; resolvedKey?: string; type: { kind: 'select'; source: MasterSelectSource } }
+) & { section?: string };
 
 export type MasterSelectSource =
   | { kind: 'master'; type: MasterType }
@@ -80,28 +80,19 @@ export const masterConfigs: MasterConfig[] = [
     searchPlaceholder: 'Search mandals...',
   },
   {
-    type: 'village',
-    label: 'Villages',
-    singular: 'Village',
-    group: 'Location',
-    columns: [idColumn, { key: 'name', label: 'Village Name' }, { key: 'pincode', label: 'Pincode' }, { key: 'mandalName', label: 'Mandal' }],
-    fields: [
-      { key: 'mandalId', label: 'Mandal *', required: true, resolvedKey: 'mandalName', type: { kind: 'select', source: { kind: 'master', type: 'mandal' } } },
-      { key: 'name', label: 'Village Name *', required: true, type: { kind: 'text' } },
-      { key: 'pincode', label: 'Pincode *', required: true, type: { kind: 'number' } },
-    ],
-    searchPlaceholder: 'Search villages...',
-  },
-  {
     type: 'school',
     label: 'Schools',
     singular: 'School',
     group: 'Location',
-    columns: [idColumn, { key: 'name', label: 'School Name' }, { key: 'villageName', label: 'Village' }, { key: 'mandalName', label: 'Mandal' }, { key: 'districtName', label: 'District' }],
+    columns: [idColumn, { key: 'name', label: 'School Name' }, { key: 'mandalName', label: 'Mandal' }, { key: 'districtName', label: 'District' }],
     fields: [
-      { key: 'villageId', label: 'Location *', required: true, resolvedKey: 'villageName', type: { kind: 'select', source: { kind: 'locationCascade' } } },
+      { key: 'mandalId', label: 'Location *', required: true, resolvedKey: 'mandalName', type: { kind: 'select', source: { kind: 'locationCascade' } } },
       { key: 'name', label: 'School Name *', required: true, type: { kind: 'text' } },
       { key: 'address', label: 'Address *', required: true, type: { kind: 'textarea' } },
+      { key: 'headmasterName', label: 'Headmaster Name', section: 'Headmaster Details', type: { kind: 'text' } },
+      { key: 'headmasterPhone', label: 'Headmaster Phone Number', section: 'Headmaster Details', type: { kind: 'text' } },
+      { key: 'margadarsiTeacherName', label: 'Margadarsi Teacher Name', section: 'Margadarsi Teacher Details', type: { kind: 'text' } },
+      { key: 'margadarsiTeacherPhone', label: 'Margadarsi Teacher Phone Number', section: 'Margadarsi Teacher Details', type: { kind: 'text' } },
     ],
     searchPlaceholder: 'Search schools...',
   },

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { deactivateStudents, exportStudentsCsv, getStudentIds, getStudents } from '../../api/studentApi';
 import { getClasses } from '../../api/masterApi';
-import { getStates, getDistricts, getMandals, getVillages, getSchools } from '../../api/locationApi';
+import { getStates, getDistricts, getMandals, getSchoolsByMandal } from '../../api/locationApi';
 import { getParentOccupations, getAcademicYears } from '../../api/studentService';
 import { getSponsorById } from '../../api/sponsorApi';
 import Button from '../../components/common/Button';
@@ -59,7 +59,6 @@ const defaults: StudentFilters = {
   dist_id: '',
   st_id: '',
   mndl_id: '',
-  vil_id: '',
   sch_id: '',
   orphan_status: '',
   parent_type: '',
@@ -128,7 +127,6 @@ export default function StudentListPage() {
   const [states, setStates] = useState<any[]>([]);
   const [districts, setDistricts] = useState<any[]>([]);
   const [mandals, setMandals] = useState<any[]>([]);
-  const [villages, setVillages] = useState<any[]>([]);
   const [schools, setSchools] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
   const [academicYears, setAcademicYears] = useState<any[]>([]);
@@ -258,25 +256,14 @@ export default function StudentListPage() {
 
   useEffect(() => {
     if (!pending.mndl_id) {
-      setVillages([]);
-      return;
-    }
-    const ids = csvValues(pending.mndl_id).map(Number).filter(Boolean);
-    Promise.all(ids.map((id) => getVillages(id)))
-      .then((results) => setVillages(Array.from(new Map(results.flat().map((v) => [v.vilId ?? v.vil_id, v])).values())))
-      .catch(() => setVillages([]));
-  }, [pending.mndl_id]);
-
-  useEffect(() => {
-    if (!pending.vil_id) {
       setSchools([]);
       return;
     }
-    const ids = csvValues(pending.vil_id).map(Number).filter(Boolean);
-    Promise.all(ids.map((id) => getSchools(id)))
+    const ids = csvValues(pending.mndl_id).map(Number).filter(Boolean);
+    Promise.all(ids.map((id) => getSchoolsByMandal(id)))
       .then((results) => setSchools(Array.from(new Map(results.flat().map((s) => [s.schId ?? s.sch_id, s])).values())))
       .catch(() => setSchools([]));
-  }, [pending.vil_id]);
+  }, [pending.mndl_id]);
 
   useEffect(() => {
     let mounted = true;
@@ -322,13 +309,11 @@ export default function StudentListPage() {
 
   const districtDisabled = csvValues(pending.st_id).length === 0;
   const mandalDisabled = csvValues(pending.dist_id).length === 0;
-  const villageDisabled = csvValues(pending.mndl_id).length === 0;
-  const schoolDisabled = csvValues(pending.vil_id).length === 0;
+  const schoolDisabled = csvValues(pending.mndl_id).length === 0;
   const parentOccupationDisabled = pending.parent_type === '' || pending.parent_type === 'orphan';
   const stateHasSelection = csvValues(pending.st_id).length > 0;
   const districtHasSelection = csvValues(pending.dist_id).length > 0;
   const mandalHasSelection = csvValues(pending.mndl_id).length > 0;
-  const villageHasSelection = csvValues(pending.vil_id).length > 0;
   const parentTypeHasSelection = csvValues(pending.parent_type).length > 0;
   const showParentOccupation = parentTypeHasSelection && !csvValues(pending.parent_type).includes('orphan');
   const filteredStates = states;
@@ -343,10 +328,6 @@ export default function StudentListPage() {
   const mandalOptions = mandals.map((m) => ({
     value: String(m.mndlId ?? m.mndl_id),
     label: m.mndlName ?? m.mndl_name,
-  }));
-  const villageOptions = villages.map((v) => ({
-    value: String(v.vilId ?? v.vil_id),
-    label: v.vilName ?? v.vil_name,
   }));
   const schoolOptions = schools.map((s) => ({
     value: String(s.schId ?? s.sch_id),
@@ -531,7 +512,7 @@ export default function StudentListPage() {
     const hasBirthdayPassed =
       today.getMonth() > dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() >= dob.getDate());
     if (!hasBirthdayPassed) age -= 1;
-    const location = [s.vil_name, s.dist_name].filter(Boolean).join(', ');
+    const location = [s.mndl_name, s.dist_name].filter(Boolean).join(', ');
     const sponsorName = getSponsorDisplayName(s);
     return [
       <div className="ui-checkCell">
@@ -702,7 +683,7 @@ export default function StudentListPage() {
             )
           : null}
         {filterSelect('state', 'State', pending.st_id, stateOptions, (value) =>
-          setPending({ ...pending, st_id: value, dist_id: '', mndl_id: '', vil_id: '', sch_id: '' }),
+          setPending({ ...pending, st_id: value, dist_id: '', mndl_id: '', sch_id: '' }),
         )}
         {stateHasSelection
           ? filterSelect(
@@ -710,7 +691,7 @@ export default function StudentListPage() {
               'District',
               pending.dist_id,
               districtOptions,
-              (value) => setPending({ ...pending, dist_id: value, mndl_id: '', vil_id: '', sch_id: '' }),
+              (value) => setPending({ ...pending, dist_id: value, mndl_id: '', sch_id: '' }),
               districtDisabled,
             )
           : null}
@@ -720,21 +701,11 @@ export default function StudentListPage() {
               'Mandal',
               pending.mndl_id,
               mandalOptions,
-              (value) => setPending({ ...pending, mndl_id: value, vil_id: '', sch_id: '' }),
+              (value) => setPending({ ...pending, mndl_id: value, sch_id: '' }),
               mandalDisabled,
             )
           : null}
         {mandalHasSelection
-          ? filterSelect(
-              'village',
-              'Village',
-              pending.vil_id,
-              villageOptions,
-              (value) => setPending({ ...pending, vil_id: value, sch_id: '' }),
-              villageDisabled,
-            )
-          : null}
-        {villageHasSelection
           ? filterSelect(
               'school',
               'School',

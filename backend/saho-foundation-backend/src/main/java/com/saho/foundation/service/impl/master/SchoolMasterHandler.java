@@ -4,35 +4,33 @@ import com.saho.foundation.dto.DependencyCountDto;
 import com.saho.foundation.entity.DistrictMaster;
 import com.saho.foundation.entity.MandalMaster;
 import com.saho.foundation.entity.SchoolMaster;
-import com.saho.foundation.entity.VillageMaster;
 import com.saho.foundation.exception.DuplicateResourceException;
 import com.saho.foundation.exception.ResourceNotFoundException;
 import com.saho.foundation.repository.DistrictRepository;
 import com.saho.foundation.repository.MandalRepository;
 import com.saho.foundation.repository.MasterDependencyCounter;
 import com.saho.foundation.repository.SchoolRepository;
-import com.saho.foundation.repository.VillageRepository;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Component
 public class SchoolMasterHandler extends AbstractMasterHandler<SchoolMaster> {
 
     private final MasterDependencyCounter counter;
-    private final VillageRepository villageRepository;
     private final MandalRepository mandalRepository;
     private final DistrictRepository districtRepository;
 
     public SchoolMasterHandler(SchoolRepository repository, MasterDependencyCounter counter,
-                               VillageRepository villageRepository, MandalRepository mandalRepository,
+                               MandalRepository mandalRepository,
                                DistrictRepository districtRepository) {
         super(repository);
         this.counter = counter;
-        this.villageRepository = villageRepository;
         this.mandalRepository = mandalRepository;
         this.districtRepository = districtRepository;
     }
@@ -54,10 +52,8 @@ public class SchoolMasterHandler extends AbstractMasterHandler<SchoolMaster> {
 
     @Override
     protected Map<String, Object> toRecord(SchoolMaster entity) {
-        VillageMaster village = entity.getVilId() == null ? null
-                : villageRepository.findById(entity.getVilId()).orElse(null);
-        MandalMaster mandal = village == null ? null
-                : mandalRepository.findById(village.getMndlId()).orElse(null);
+        MandalMaster mandal = entity.getMndlId() == null ? null
+                : mandalRepository.findById(entity.getMndlId()).orElse(null);
         DistrictMaster district = mandal == null ? null
                 : districtRepository.findById(mandal.getDistId()).orElse(null);
 
@@ -65,19 +61,26 @@ public class SchoolMasterHandler extends AbstractMasterHandler<SchoolMaster> {
         record.put("id", entity.getSchId());
         record.put("name", entity.getSchName());
         record.put("address", entity.getSchAddress());
-        record.put("villageId", entity.getVilId());
-        record.put("villageName", village == null ? "" : village.getVilName());
+        record.put("mandalId", entity.getMndlId());
         record.put("mandalName", mandal == null ? "" : mandal.getMndlName());
         record.put("districtName", district == null ? "" : district.getDistName());
+        record.put("headmasterName", entity.getHeadmasterName());
+        record.put("headmasterPhone", entity.getHeadmasterPhone());
+        record.put("margadarsiTeacherName", entity.getMargadarsiTeacherName());
+        record.put("margadarsiTeacherPhone", entity.getMargadarsiTeacherPhone());
         return record;
     }
 
     @Override
     protected SchoolMaster fromBody(Map<String, Object> body) {
         return SchoolMaster.builder()
-                .schName(requiredText(body, "name", "School name"))
+                .schName(titleCaseWords(requiredText(body, "name", "School name")))
                 .schAddress(requiredText(body, "address", "School address"))
-                .vilId(requiredInt(body, "villageId", "Village"))
+                .mndlId(requiredInt(body, "mandalId", "Mandal"))
+                .headmasterName(titleCaseOptional(text(body, "headmasterName")))
+                .headmasterPhone(text(body, "headmasterPhone"))
+                .margadarsiTeacherName(titleCaseOptional(text(body, "margadarsiTeacherName")))
+                .margadarsiTeacherPhone(text(body, "margadarsiTeacherPhone"))
                 .isDeleted(false)
                 .createdAt(LocalDateTime.now())
                 .build();
@@ -85,17 +88,23 @@ public class SchoolMasterHandler extends AbstractMasterHandler<SchoolMaster> {
 
     @Override
     protected void applyUpdate(SchoolMaster entity, Map<String, Object> body) {
-        entity.setSchName(requiredText(body, "name", "School name"));
+        entity.setSchName(titleCaseWords(requiredText(body, "name", "School name")));
         entity.setSchAddress(requiredText(body, "address", "School address"));
-        entity.setVilId(requiredInt(body, "villageId", "Village"));
+        entity.setMndlId(requiredInt(body, "mandalId", "Mandal"));
+        entity.setHeadmasterName(titleCaseOptional(text(body, "headmasterName")));
+        entity.setHeadmasterPhone(text(body, "headmasterPhone"));
+        entity.setMargadarsiTeacherName(titleCaseOptional(text(body, "margadarsiTeacherName")));
+        entity.setMargadarsiTeacherPhone(text(body, "margadarsiTeacherPhone"));
         entity.setUpdatedAt(LocalDateTime.now());
     }
 
     @Override
     protected void validate(Map<String, Object> body, SchoolMaster existing) {
-        Integer villageId = requiredInt(body, "villageId", "Village");
-        if (!villageRepository.existsById(villageId)) {
-            throw new ResourceNotFoundException("Village not found with id " + villageId);
+        validateOptionalPhone(text(body, "headmasterPhone"));
+        validateOptionalPhone(text(body, "margadarsiTeacherPhone"));
+        Integer mandalId = requiredInt(body, "mandalId", "Mandal");
+        if (!mandalRepository.existsById(mandalId)) {
+            throw new ResourceNotFoundException("Mandal not found with id " + mandalId);
         }
         String name = requiredText(body, "name", "School name");
         SchoolRepository repo = (SchoolRepository) repository;
@@ -104,6 +113,24 @@ public class SchoolMasterHandler extends AbstractMasterHandler<SchoolMaster> {
                 throw new DuplicateResourceException("School '" + name + "' already exists");
             }
         });
+    }
+
+    private static void validateOptionalPhone(String phone) {
+        if (phone != null && !phone.isBlank() && !phone.matches("[0-9]{10}")) {
+            throw new IllegalArgumentException("Phone number must contain exactly 10 digits.");
+        }
+    }
+
+    private static String titleCaseOptional(String value) {
+        return value == null || value.isBlank() ? value : titleCaseWords(value);
+    }
+
+    private static String titleCaseWords(String value) {
+        return String.join("", Arrays.stream(value.split("(?<=\\s)|(?=\\s)"))
+                .map(word -> word.isBlank() ? word
+                        : word.substring(0, 1).toUpperCase(Locale.ROOT)
+                        + word.substring(1).toLowerCase(Locale.ROOT))
+                .toList());
     }
 
     @Override

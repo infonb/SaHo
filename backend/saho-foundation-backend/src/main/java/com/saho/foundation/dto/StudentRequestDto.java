@@ -11,8 +11,7 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class StudentRequestDto {
 
-    private String firstName;
-    private String lastName;
+    private String fullName;
     private String emailId;
     private String studentPhoneNumber;
     private String studentNote;
@@ -46,8 +45,7 @@ public class StudentRequestDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class GuardianRequestDto {
-        private String firstName;
-        private String lastName;
+        private String fullName;
         private String phoneNumber;
         private Integer relationshipId;
         private String occ;

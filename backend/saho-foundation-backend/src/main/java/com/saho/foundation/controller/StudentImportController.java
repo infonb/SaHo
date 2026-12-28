@@ -19,10 +19,15 @@ public class StudentImportController {
     private final StudentImportService studentImportService;
 
     @GetMapping("/import/template")
-    public ResponseEntity<byte[]> downloadTemplate() throws IOException {
-        byte[] template = studentImportService.generateTemplate();
+    public ResponseEntity<byte[]> downloadTemplate(
+            @RequestParam("stateId") Integer stateId,
+            @RequestParam("districtId") Integer districtId,
+            @RequestParam("mandalId") Integer mandalId,
+            @RequestParam("schoolId") Integer schoolId,
+            @RequestParam("academicYearId") Integer academicYearId) throws IOException {
+        byte[] template = studentImportService.generateTemplate(stateId, districtId, mandalId, schoolId, academicYearId);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=student_import_template.xlsx")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=saho_customized_student_import_template.xlsx")
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(template);
     }

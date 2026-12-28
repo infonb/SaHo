@@ -21,7 +21,7 @@ public interface StudentAcademicRepository extends JpaRepository<StudentAcademic
             @Param("p_academic_year_id") Integer academicYearId,
             @Param("p_school_id") Integer schoolId,
             @Param("p_class_id") Integer classId,
-            @Param("p_roll_number") String rollNumber,
+            @Param("p_admission_no") String admissionNo,
             @Param("p_admission_type") String admissionType,
             @Param("p_status") String status,
             @Param("p_remarks") String remarks,
@@ -35,7 +35,7 @@ public interface StudentAcademicRepository extends JpaRepository<StudentAcademic
 
     @Query("""
             SELECT new com.saho.foundation.dto.ClassStudentDto(
-                sa.studentAcademicId, sa.studentId, sa.rollNumber, s.firstName, s.lastName, sa.status)
+                sa.studentAcademicId, sa.studentId, sa.admissionNo, s.fullName, sa.status)
             FROM StudentAcademic sa, Student s
             WHERE s.studentId = sa.studentId
               AND sa.academicYearId = :academicYearId
@@ -43,7 +43,7 @@ public interface StudentAcademicRepository extends JpaRepository<StudentAcademic
               AND sa.classId = :classId
               AND sa.isDeleted = false
               AND s.isDeleted = false
-            ORDER BY sa.rollNumber
+            ORDER BY sa.admissionNo
             """)
     List<ClassStudentDto> findClassRoster(
             @Param("academicYearId") Integer academicYearId,

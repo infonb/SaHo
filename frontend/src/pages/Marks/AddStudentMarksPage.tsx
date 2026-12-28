@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FiArrowLeft, FiBookOpen, FiSave, FiSearch, FiUser } from 'react-icons/fi';
 import { getAcademicYears, getStudentById } from '../../api/studentService';
@@ -60,7 +60,7 @@ export default function AddStudentMarksPage() {
     academicYearName: string | null;
     className: string | null;
     classId: number | null;
-    rollNumber: string | null;
+    admissionNo: string | null;
     schoolName: string | null;
   } | null>(null);
 
@@ -110,7 +110,7 @@ export default function AddStudentMarksPage() {
       });
       const options = data.students.map((s) => ({
         value: s.student_id,
-        label: `${s.full_name || `Student #${s.student_id}`} — Class ${s.class_id || '-'} · ${s.sch_name || '-'}`,
+        label: `${s.full_name || `Student #${s.student_id}`} â€” Class ${s.class_id || '-'} Â· ${s.sch_name || '-'}`,
       }));
       setStudentOptions(options);
       if (options.length === 0) {
@@ -153,7 +153,7 @@ export default function AddStudentMarksPage() {
           null,
         className: profile?.className ?? null,
         classId,
-        rollNumber: profile?.rollNumber ?? academic?.rollNumber ?? null,
+        admissionNo: profile?.admissionNo ?? academic?.admissionNo ?? null,
         schoolName: profile?.schoolName ?? null,
       });
 
@@ -373,11 +373,11 @@ export default function AddStudentMarksPage() {
                   {[
                     selectedStudent.className ? `Class ${selectedStudent.className}` : null,
                     selectedStudent.schoolName,
-                    selectedStudent.rollNumber ? `Roll ${selectedStudent.rollNumber}` : null,
+                    selectedStudent.admissionNo ? `Admission ${selectedStudent.admissionNo}` : null,
                     selectedStudent.academicYearName,
                   ]
                     .filter(Boolean)
-                    .join(' · ') || '—'}
+                    .join(' Â· ') || 'â€”'}
                 </span>
               </div>
             </div>
@@ -386,20 +386,20 @@ export default function AddStudentMarksPage() {
               <EmptyState
                 icon={<FiBookOpen />}
                 title="No subjects for this class"
-                text="Add subjects to the class under Master data → Course subjects, then come back."
+                text="Add subjects to the class under Master data â†’ Course subjects, then come back."
               />
             ) : (
               <StatGrid label="Marks summary">
                 <StatCard label="Total" value={`${parsed.total} / ${parsed.maxTotal}`} />
                 <StatCard
                   label="Percentage"
-                  value={parsed.percentage !== null ? `${parsed.percentage.toFixed(1)}%` : '—'}
+                  value={parsed.percentage !== null ? `${parsed.percentage.toFixed(1)}%` : 'â€”'}
                 />
                 <StatCard label="Subjects entered" value={`${parsed.count} / ${subjects.length}`} tone="earth" />
                 <StatCard
                   label="Result"
                   tone="earth"
-                  value={finalResult ? <Tag tone={resultTone(finalResult)}>{finalResult}</Tag> : '—'}
+                  value={finalResult ? <Tag tone={resultTone(finalResult)}>{finalResult}</Tag> : 'â€”'}
                   note={finalResult ? undefined : 'Shown once every subject has marks'}
                 />
               </StatGrid>
@@ -431,7 +431,7 @@ export default function AddStudentMarksPage() {
                     <tr key={row.subject.courseSubjectId}>
                       <td className="ui-num">{index + 1}</td>
                       <td>
-                        <CellMain title={row.subject.subjectName || '—'} sub={row.subject.subjectCode || undefined} />
+                        <CellMain title={row.subject.subjectName || 'â€”'} sub={row.subject.subjectCode || undefined} />
                       </td>
                       <td>
                         <input
@@ -442,13 +442,13 @@ export default function AddStudentMarksPage() {
                           step="0.01"
                           className={`ui-input ui-marksInput${invalid ? ' isInvalid' : ''}${failing ? ' isFailing' : ''}`}
                           value={raw}
-                          placeholder="—"
+                          placeholder="â€”"
                           aria-label={`Marks for ${row.subject.subjectName || 'subject'}`}
                           aria-invalid={invalid || undefined}
                           onChange={(event) => handleMarksChange(row.subject.courseSubjectId, event.target.value)}
                         />
                       </td>
-                      <td>{preview ? <Tag tone={resultTone(preview)}>{preview}</Tag> : '—'}</td>
+                      <td>{preview ? <Tag tone={resultTone(preview)}>{preview}</Tag> : 'â€”'}</td>
                     </tr>
                   );
                 })}
@@ -463,7 +463,7 @@ export default function AddStudentMarksPage() {
           <div className="ui-saveBarText">
             <b>{saved ? 'Marks saved' : 'Not saved yet'}</b>
             <span>
-              Enter 0–{MAX_MARKS} for every subject. Below {PASS_MARKS} counts as a fail.
+              Enter 0â€“{MAX_MARKS} for every subject. Below {PASS_MARKS} counts as a fail.
             </span>
           </div>
           <Button variant="ghost" onClick={handleCancel} disabled={saving}>

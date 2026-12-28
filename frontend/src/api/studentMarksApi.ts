@@ -1,4 +1,4 @@
-import { apiClient } from './client';
+﻿import { apiClient } from './client';
 
 export interface CourseSubjectMarksDto {
   courseSubjectId: number;
@@ -29,7 +29,7 @@ export interface StudentMarksResponse {
   className: string | null;
   schoolId: number | null;
   schoolName: string | null;
-  rollNumber: string | null;
+  admissionNo: string | null;
   totalMarks: number | null;
   maxTotal: number | null;
   percentage: number | null;
@@ -52,7 +52,7 @@ export interface SaveMarksPayload {
 export interface ClassStudent {
   studentAcademicId: number;
   studentId: number;
-  rollNumber: string | null;
+  admissionNo: string | null;
   studentName: string;
   status?: string | null;
 }

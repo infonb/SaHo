@@ -16,7 +16,6 @@ public class ReminderFilterDto {
     private String stateIdsCsv;
     private String distIdsCsv;
     private String mndlIdsCsv;
-    private String vilIdsCsv;
     private String schIdsCsv;
     private String status;
 }

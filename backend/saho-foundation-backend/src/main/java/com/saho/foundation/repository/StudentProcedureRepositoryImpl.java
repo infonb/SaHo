@@ -1,4 +1,4 @@
-package com.saho.foundation.repository;
+﻿package com.saho.foundation.repository;
 
 import com.saho.foundation.dto.StudentAcademicResponseDto;
 import com.saho.foundation.dto.StudentListResponseDto;
@@ -40,7 +40,6 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
             String stId,
             String distId,
             String mndlId,
-            String vilId,
             String schId,
             String academicYearId,
             String parentType,
@@ -48,7 +47,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
             String sortColumn,
             String sortDirection
     ) {
-        return getStudentsFromProcedure(search, pageNumber, pageSize, gender, classId, orphanStatus, stId, distId, mndlId, vilId, schId, academicYearId, parentType, parentOccupation, sortColumn, sortDirection);
+        return getStudentsFromProcedure(search, pageNumber, pageSize, gender, classId, orphanStatus, stId, distId, mndlId, schId, academicYearId, parentType, parentOccupation, sortColumn, sortDirection);
     }
 
     @Override
@@ -149,7 +148,6 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
             String stId,
             String distId,
             String mndlId,
-            String vilId,
             String schId,
             String academicYearId,
             String parentType,
@@ -179,7 +177,6 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                         CAST(? AS text),
                         CAST(? AS text),
                         CAST(? AS text),
-                        CAST(? AS text),
                         CAST(? AS refcursor)
                     )
                     """)) {
@@ -192,14 +189,13 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 ps.setString(7, emptyToNull(stId));
                 ps.setString(8, emptyToNull(distId));
                 ps.setString(9, emptyToNull(mndlId));
-                ps.setString(10, emptyToNull(vilId));
-                ps.setString(11, emptyToNull(schId));
-                ps.setString(12, emptyToNull(academicYearId));
-                ps.setString(13, emptyToNull(parentType));
-                ps.setString(14, emptyToNull(parentOccupation));
-                ps.setString(15, emptyToNull(sortColumn));
-                ps.setString(16, emptyToNull(sortDirection));
-                ps.setString(17, cursorName);
+                ps.setString(10, emptyToNull(schId));
+                ps.setString(11, emptyToNull(academicYearId));
+                ps.setString(12, emptyToNull(parentType));
+                ps.setString(13, emptyToNull(parentOccupation));
+                ps.setString(14, emptyToNull(sortColumn));
+                ps.setString(15, emptyToNull(sortDirection));
+                ps.setString(16, cursorName);
                 ps.execute();
             }
 
@@ -223,7 +219,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
         String sql = """
             SELECT
                 s.student_id,
-                CONCAT_WS(' ', s.first_name, s.last_name) AS student_name,
+                s.full_name AS student_name,
                 s.email_id,
                 s.dob,
                 s.gender,
@@ -240,7 +236,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 clm.course_id,
                 sa.academic_year_id,
                 ay.academic_year_name,
-                sa.roll_number,
+                sa.admission_no,
                 sa.admission_type,
                 sa.status,
                 sa.remarks,
@@ -261,17 +257,15 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 s.orphan_status,
                 s.image_url,
                 s.guardian_id,
-                CONCAT_WS(' ', g.first_name, g.last_name) AS guardian_name,
-                g.first_name AS guardian_first_name,
-                g.last_name AS guardian_last_name,
+                g.full_name AS guardian_name,
                 g.phone_number AS guardian_phone,
                 rm.relationship_name,
                 g.occ,
                 g.addr,
                 sc.sch_name,
                 sc.sch_address,
-                v.vil_name,
-                v.vil_pincode,
+                NULL::text AS vil_name,
+                NULL::integer AS vil_pincode,
                 m.mndl_name,
                 d.dist_name,
                 st.st_name
@@ -284,8 +278,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
             LEFT JOIN guardians g ON s.guardian_id = g.guardian_id
             LEFT JOIN relationship_master rm ON g.relationship_id = rm.relationship_id
             LEFT JOIN school_master sc ON sa.school_id = sc.sch_id
-            LEFT JOIN village_master v ON sc.vil_id = v.vil_id
-            LEFT JOIN mandal_master m ON v.mndl_id = m.mndl_id
+            LEFT JOIN mandal_master m ON sc.mndl_id = m.mndl_id
             LEFT JOIN district_master d ON m.dist_id = d.dist_id
             LEFT JOIN state_master st ON d.st_id = st.st_id
             WHERE s.student_id = ? AND s.is_deleted = false
@@ -303,7 +296,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
     private Optional<StudentAcademic> fallbackStudentAcademicByStudentId(Integer studentId) {
         String sql = """
             SELECT student_academic_id, student_id, academic_year_id, school_id, class_id,
-                   roll_number, admission_type, status, remarks, is_active, is_deleted,
+                   admission_no, admission_type, status, remarks, is_active, is_deleted,
                    created_at, created_by, updated_at, updated_by
             FROM student_academic
             WHERE student_id = ? AND is_deleted = false
@@ -341,7 +334,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 .className(getString(rs, "class_name"))
                 .academicYearId(getInteger(rs, "academic_year_id"))
                 .academicYearName(getString(rs, "academic_year_name"))
-                .rollNumber(getString(rs, "roll_number"))
+                .admissionNo(getString(rs, "admission_no", "roll_number"))
                 .admissionType(getString(rs, "admission_type"))
                 .status(getString(rs, "status"))
                 .remarks(getString(rs, "remarks"))
@@ -363,8 +356,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 .imageUrl(getString(rs, "image_url"))
                 .guardianId(getInteger(rs, "guardian_id"))
                 .guardianName(getString(rs, "guardian_name"))
-                .guardianFirstName(getString(rs, "guardian_first_name"))
-                .guardianLastName(getString(rs, "guardian_last_name"))
+                .guardianFullName(getString(rs, "guardian_full_name", "guardian_name"))
                 .guardianPhone(getString(rs, "guardian_phone"))
                 .phoneNumber(getString(rs, "guardian_phone"))
                 .guardianRelationName(getString(rs, "relationship_name"))
@@ -403,7 +395,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 .classId(getInteger(rs, "class_id"))
                 .academicYearId(getInteger(rs, "academic_year_id"))
                 .academicYearName(getString(rs, "academic_year_name"))
-                .rollNumber(getString(rs, "roll_number"))
+                .admissionNo(getString(rs, "admission_no", "roll_number"))
                 .admissionType(getString(rs, "admission_type"))
                 .status(getString(rs, "status"))
                 .remarks(getString(rs, "remarks"))
@@ -465,7 +457,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 .courseId(getInteger(rs, "course_id"))
                 .classId(getInteger(rs, "class_id"))
                 .className(getString(rs, "class_name"))
-                .rollNumber(getString(rs, "roll_number"))
+                .admissionNo(getString(rs, "admission_no", "roll_number"))
                 .admissionType(getString(rs, "admission_type"))
                 .status(getString(rs, "status"))
                 .remarks(getString(rs, "remarks"))
@@ -485,7 +477,7 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
                 .academicYearId(getInteger(rs, "academic_year_id"))
                 .schoolId(getInteger(rs, "school_id", "sch_id"))
                 .classId(getInteger(rs, "class_id"))
-                .rollNumber(getString(rs, "roll_number"))
+                .admissionNo(getString(rs, "admission_no", "roll_number"))
                 .admissionType(getString(rs, "admission_type"))
                 .status(getString(rs, "status"))
                 .remarks(getString(rs, "remarks"))
@@ -571,4 +563,5 @@ public class StudentProcedureRepositoryImpl implements StudentProcedureRepositor
     private String emptyToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
+
 }

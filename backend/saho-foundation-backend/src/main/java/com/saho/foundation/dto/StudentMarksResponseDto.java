@@ -24,7 +24,7 @@ public class StudentMarksResponseDto {
     private String className;
     private Integer schoolId;
     private String schoolName;
-    private String rollNumber;
+    private String admissionNo;
     private BigDecimal totalMarks;
     private BigDecimal maxTotal;
     private BigDecimal percentage;

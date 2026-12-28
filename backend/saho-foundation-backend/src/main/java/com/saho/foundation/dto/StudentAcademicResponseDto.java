@@ -22,7 +22,7 @@ public class StudentAcademicResponseDto {
     private Integer courseId;
     private Integer classId;
     private String className;
-    private String rollNumber;
+    private String admissionNo;
     private String admissionType;
     private String status;
     private String remarks;

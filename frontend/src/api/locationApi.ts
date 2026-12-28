@@ -15,13 +15,8 @@ export const getMandals = async (districtId: number) => {
   return res.data ?? [];
 };
 
-export const getVillages = async (mandalId: number) => {
-  const res = await apiClient.get(`/locations/villages/${mandalId}`);
-  return res.data ?? [];
-};
-
-export const getSchools = async (villageId: number) => {
-  const res = await apiClient.get(`/locations/schools/${villageId}`);
+export const getSchoolsByMandal = async (mandalId: number) => {
+  const res = await apiClient.get(`/locations/schools/${mandalId}`);
   return res.data ?? [];
 };
 

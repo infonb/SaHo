@@ -13,7 +13,7 @@ public class ClassStudentResponseDto {
 
     private Integer studentAcademicId;
     private Integer studentId;
-    private String rollNumber;
+    private String admissionNo;
     private String studentName;
     private String status;
 }

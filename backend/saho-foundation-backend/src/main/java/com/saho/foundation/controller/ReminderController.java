@@ -47,7 +47,6 @@ public class ReminderController {
             @RequestParam(required = false) String stateIdsCsv,
             @RequestParam(required = false) String distIdsCsv,
             @RequestParam(required = false) String mndlIdsCsv,
-            @RequestParam(required = false) String vilIdsCsv,
             @RequestParam(required = false) String schIdsCsv,
             @RequestParam(required = false) String status) {
         ReminderFilterDto filter = ReminderFilterDto.builder()
@@ -57,7 +56,6 @@ public class ReminderController {
                 .stateIdsCsv(stateIdsCsv)
                 .distIdsCsv(distIdsCsv)
                 .mndlIdsCsv(mndlIdsCsv)
-                .vilIdsCsv(vilIdsCsv)
                 .schIdsCsv(schIdsCsv)
                 .status(status)
                 .build();

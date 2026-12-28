@@ -4,12 +4,10 @@ import com.saho.foundation.entity.DistrictMaster;
 import com.saho.foundation.entity.MandalMaster;
 import com.saho.foundation.entity.SchoolMaster;
 import com.saho.foundation.entity.StateMaster;
-import com.saho.foundation.entity.VillageMaster;
 import com.saho.foundation.repository.DistrictRepository;
 import com.saho.foundation.repository.MandalRepository;
 import com.saho.foundation.repository.SchoolRepository;
 import com.saho.foundation.repository.StateRepository;
-import com.saho.foundation.repository.VillageRepository;
 import com.saho.foundation.service.iservices.LocationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,7 +21,6 @@ public class LocationServiceImpl implements LocationService {
     private final StateRepository stateRepository;
     private final DistrictRepository districtRepository;
     private final MandalRepository mandalRepository;
-    private final VillageRepository villageRepository;
     private final SchoolRepository schoolRepository;
 
     @Override
@@ -42,13 +39,8 @@ public class LocationServiceImpl implements LocationService {
     }
 
     @Override
-    public List<VillageMaster> getVillagesByMandalId(Integer mandalId) {
-        return villageRepository.findByMndlId(mandalId);
-    }
-
-    @Override
-    public List<SchoolMaster> getSchoolsByVillageId(Integer villageId) {
-        return schoolRepository.findByVilId(villageId);
+    public List<SchoolMaster> getSchoolsByMandalId(Integer mandalId) {
+        return schoolRepository.findByMndlIdAndIsDeletedFalse(mandalId);
     }
 
     @Override

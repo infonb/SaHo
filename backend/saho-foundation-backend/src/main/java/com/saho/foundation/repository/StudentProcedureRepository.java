@@ -19,7 +19,6 @@ public interface StudentProcedureRepository {
             String stId,
             String distId,
             String mndlId,
-            String vilId,
             String schId,
             String academicYearId,
             String parentType,

@@ -1,14 +1,23 @@
 import { apiClient } from './client';
 import type { BulkImportResponse } from '../types';
 
-export const downloadTemplate = async (): Promise<void> => {
+export interface ImportTemplateSelection {
+  stateId: number;
+  districtId: number;
+  mandalId: number;
+  schoolId: number;
+  academicYearId: number;
+}
+
+export const downloadTemplate = async (selection: ImportTemplateSelection): Promise<void> => {
   const res = await apiClient.get('/students/import/template', {
     responseType: 'blob',
+    params: selection,
   });
   const url = window.URL.createObjectURL(res.data as Blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'student_import_template.xlsx';
+  link.download = 'saho_student_import_template.xlsx';
   document.body.appendChild(link);
   link.click();
   link.remove();

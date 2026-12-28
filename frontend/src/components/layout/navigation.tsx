@@ -18,7 +18,6 @@ import {
   LuMapPinned,
   LuSchool,
   LuShieldCheck,
-  LuTrees,
   LuUsers,
 } from 'react-icons/lu';
 
@@ -52,7 +51,6 @@ export const masterGroups: NavGroup[] = [
       { label: 'States', to: '/masters/state', icon: <LuMapPinned /> },
       { label: 'Districts', to: '/masters/district', icon: <LuMap /> },
       { label: 'Mandals', to: '/masters/mandal', icon: <LuMapPin /> },
-      { label: 'Villages', to: '/masters/village', icon: <LuTrees /> },
       { label: 'Schools', to: '/masters/school', icon: <LuSchool /> },
     ],
   },

@@ -11,7 +11,9 @@ import java.util.Optional;
 @Repository
 public interface SchoolRepository extends JpaRepository<SchoolMaster, Integer>, JpaSpecificationExecutor<SchoolMaster> {
 
-    List<SchoolMaster> findByVilId(Integer vilId);
+    List<SchoolMaster> findByMndlIdAndIsDeletedFalse(Integer mndlId);
+
+    Optional<SchoolMaster> findBySchNameIgnoreCaseAndMndlIdAndIsDeletedFalse(String schName, Integer mndlId);
 
     List<SchoolMaster> findByIsDeletedFalse();
 

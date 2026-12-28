@@ -1,4 +1,4 @@
-package com.saho.foundation.service.impl;
+﻿package com.saho.foundation.service.impl;
 
 import com.saho.foundation.dto.StudentAcademicRequestDto;
 import com.saho.foundation.dto.StudentAcademicResponseDto;
@@ -106,8 +106,7 @@ public class StudentServiceImpl implements StudentService {
 
         studentRepository.createOrUpdateStudentV2(
                 null,
-                requestDto.getFirstName(),
-                requestDto.getLastName(),
+                requestDto.getFullName(),
                 normalizedEmail,
                 normalizeStudentPhone(requestDto.getStudentPhoneNumber()),
                 normalizeStudentNote(requestDto.getStudentNote()),
@@ -156,7 +155,6 @@ public class StudentServiceImpl implements StudentService {
             String stId,
             String distId,
             String mndlId,
-            String vilId,
             String schId,
             String academicYearId,
             String parentType,
@@ -174,7 +172,6 @@ public class StudentServiceImpl implements StudentService {
                         stId,
                         distId,
                         mndlId,
-                        vilId,
                         schId,
                         academicYearId,
                         parentType,
@@ -186,6 +183,7 @@ public class StudentServiceImpl implements StudentService {
                 .map(this::mapStudentListResponse)
                 .toList();
 
+        enrichSchoolContacts(students);
         enrichAnnualResults(students);
 
         int resolvedTotalCount = 0;
@@ -224,7 +222,6 @@ public class StudentServiceImpl implements StudentService {
             String stId,
             String distId,
             String mndlId,
-            String vilId,
             String schId,
             String academicYearId,
             String parentType,
@@ -243,7 +240,6 @@ public class StudentServiceImpl implements StudentService {
                 stId,
                 distId,
                 mndlId,
-                vilId,
                 schId,
                 academicYearId,
                 parentType,
@@ -258,6 +254,8 @@ public class StudentServiceImpl implements StudentService {
                     .filter(student -> selectedIds.contains(student.getStudentId()))
                     .toList();
         }
+
+        enrichSchoolContacts(students);
 
         Set<Integer> exportedIds = students.stream()
                 .map(StudentListResponseDto::getStudentId)
@@ -284,7 +282,8 @@ public class StudentServiceImpl implements StudentService {
             String[] headers = {
                     "Student ID", "Student Name", "Age", "Date of Birth", "Email", "Aadhaar Number",
                     "Gender", "Class", "School Name", "School Address",
-                    "State", "District", "Mandal", "Village",
+                    "Headmaster Name", "Headmaster Phone", "Margadarsi Teacher Name", "Margadarsi Teacher Phone",
+                    "State", "District", "Mandal",
                     "Guardian Name", "Guardian Relation",
                     "Religion", "Blood Group", "Caste ID", "Orphan Status",
                     "Sponsor Name", "Created Date"
@@ -313,18 +312,21 @@ public class StudentServiceImpl implements StudentService {
                 row.createCell(7).setCellValue(student.getClassName() != null ? student.getClassName() : (student.getClassId() != null ? student.getClassId().toString() : ""));
                 row.createCell(8).setCellValue(student.getSchName() != null ? student.getSchName() : "");
                 row.createCell(9).setCellValue(student.getSchAddress() != null ? student.getSchAddress() : "");
-                row.createCell(10).setCellValue(student.getStName() != null ? student.getStName() : "");
-                row.createCell(11).setCellValue(student.getDistName() != null ? student.getDistName() : "");
-                row.createCell(12).setCellValue(student.getMndlName() != null ? student.getMndlName() : "");
-                row.createCell(13).setCellValue(student.getVilName() != null ? student.getVilName() : "");
-                row.createCell(14).setCellValue(student.getGuardianName() != null ? student.getGuardianName() : "");
-                row.createCell(15).setCellValue(student.getGuardianRelationName() != null ? student.getGuardianRelationName() : "");
-                row.createCell(16).setCellValue(student.getReligion() != null ? student.getReligion() : "");
-                row.createCell(17).setCellValue(student.getBloodGroup() != null ? student.getBloodGroup() : "");
-                row.createCell(18).setCellValue(student.getCasteId() != null ? student.getCasteId().doubleValue() : 0);
-                row.createCell(19).setCellValue(resolveOrphanStatusLabel(student.getOrphanStatus()));
-                row.createCell(20).setCellValue(student.getSponsorName() != null ? student.getSponsorName() : "");
-                row.createCell(21).setCellValue(student.getCreatedAt() != null ? student.getCreatedAt().toString() : "");
+                row.createCell(10).setCellValue(student.getHeadmasterName() != null ? student.getHeadmasterName() : "");
+                row.createCell(11).setCellValue(student.getHeadmasterPhone() != null ? student.getHeadmasterPhone() : "");
+                row.createCell(12).setCellValue(student.getMargadarsiTeacherName() != null ? student.getMargadarsiTeacherName() : "");
+                row.createCell(13).setCellValue(student.getMargadarsiTeacherPhone() != null ? student.getMargadarsiTeacherPhone() : "");
+                row.createCell(14).setCellValue(student.getStName() != null ? student.getStName() : "");
+                row.createCell(15).setCellValue(student.getDistName() != null ? student.getDistName() : "");
+                row.createCell(16).setCellValue(student.getMndlName() != null ? student.getMndlName() : "");
+                row.createCell(17).setCellValue(student.getGuardianName() != null ? student.getGuardianName() : "");
+                row.createCell(18).setCellValue(student.getGuardianRelationName() != null ? student.getGuardianRelationName() : "");
+                row.createCell(19).setCellValue(student.getReligion() != null ? student.getReligion() : "");
+                row.createCell(20).setCellValue(student.getBloodGroup() != null ? student.getBloodGroup() : "");
+                row.createCell(21).setCellValue(student.getCasteId() != null ? student.getCasteId().doubleValue() : 0);
+                row.createCell(22).setCellValue(resolveOrphanStatusLabel(student.getOrphanStatus()));
+                row.createCell(23).setCellValue(student.getSponsorName() != null ? student.getSponsorName() : "");
+                row.createCell(24).setCellValue(student.getCreatedAt() != null ? student.getCreatedAt().toString() : "");
 
                 IndexedColors color = siblingColors.get(student.getStudentId());
                 if (color != null) {
@@ -463,8 +465,7 @@ public class StudentServiceImpl implements StudentService {
 
         studentRepository.createOrUpdateStudentV2(
                 existingStudent.getStudentId(),
-                requestDto.getFirstName(),
-                requestDto.getLastName(),
+                requestDto.getFullName(),
                 normalizedEmail,
                 requestDto.getStudentPhoneNumber() == null
                         ? existingStudent.getStudentPhoneNumber()
@@ -505,7 +506,6 @@ public class StudentServiceImpl implements StudentService {
             String stId,
             String distId,
             String mndlId,
-            String vilId,
             String schId,
             String academicYearId,
             String parentType,
@@ -521,7 +521,6 @@ public class StudentServiceImpl implements StudentService {
                         stId,
                         distId,
                         mndlId,
-                        vilId,
                         schId,
                         academicYearId,
                         parentType,
@@ -568,8 +567,7 @@ public class StudentServiceImpl implements StudentService {
 
         return StudentResponseDto.builder()
                 .studentId(student.getStudentId())
-                .firstName(student.getFirstName())
-                .lastName(student.getLastName())
+                .fullName(student.getFullName())
                 .emailId(student.getEmailId())
                 .studentPhoneNumber(student.getStudentPhoneNumber())
                 .studentNote(student.getStudentNote())
@@ -586,7 +584,7 @@ public class StudentServiceImpl implements StudentService {
                 .academicYearName(academicYear != null ? academicYear.getAcademicYearName() : null)
                 .schoolId(academic != null ? academic.getSchoolId() : null)
                 .schoolName(school != null ? school.getSchName() : null)
-                .rollNumber(academic != null ? academic.getRollNumber() : null)
+                .admissionNo(academic != null ? academic.getAdmissionNo() : null)
                 .admissionType(academic != null ? academic.getAdmissionType() : null)
                 .status(academic != null ? academic.getStatus() : null)
                 .remarks(academic != null ? academic.getRemarks() : null)
@@ -624,8 +622,7 @@ public class StudentServiceImpl implements StudentService {
         if (student == null) {
             return null;
         }
-        return (student.getFirstName() != null ? student.getFirstName() : "")
-                + (student.getLastName() != null && !student.getLastName().isBlank() ? " " + student.getLastName() : "");
+        return student.getFullName();
     }
 
     private StudentResponseDto.GuardianDto mapGuardianDto(Guardian guardian) {
@@ -635,8 +632,7 @@ public class StudentServiceImpl implements StudentService {
 
         return StudentResponseDto.GuardianDto.builder()
                 .guardianId(guardian.getGuardianId())
-                .firstName(guardian.getFirstName())
-                .lastName(guardian.getLastName())
+                .fullName(guardian.getFullName())
                 .phoneNumber(guardian.getPhoneNumber())
                 .relationshipId(guardian.getRelationshipId())
                 .occ(guardian.getOcc())
@@ -666,7 +662,7 @@ public class StudentServiceImpl implements StudentService {
                 .courseId(classMaster != null ? classMaster.getCourseId() : null)
                 .classId(academic.getClassId())
                 .className(classMaster != null ? classMaster.getClassName() : null)
-                .rollNumber(academic.getRollNumber())
+                .admissionNo(academic.getAdmissionNo())
                 .admissionType(academic.getAdmissionType())
                 .status(academic.getStatus())
                 .remarks(academic.getRemarks())
@@ -696,7 +692,7 @@ public class StudentServiceImpl implements StudentService {
                 .classId(student.getClassId())
                 .academicYearId(student.getAcademicYearId())
                 .academicYearName(student.getAcademicYearName())
-                .rollNumber(student.getRollNumber())
+                .admissionNo(student.getAdmissionNo())
                 .admissionType(student.getAdmissionType())
                 .status(student.getStatus())
                 .annualResult(student.getAnnualResult())
@@ -715,6 +711,10 @@ public class StudentServiceImpl implements StudentService {
                 .motherOccupation(student.getMotherOccupation())
                 .motherStatus(resolveParentStatusLabel(student.getMotherStatus()))
                 .schAddress(student.getSchAddress())
+                .headmasterName(student.getHeadmasterName())
+                .headmasterPhone(student.getHeadmasterPhone())
+                .margadarsiTeacherName(student.getMargadarsiTeacherName())
+                .margadarsiTeacherPhone(student.getMargadarsiTeacherPhone())
                 .schName(student.getSchName())
                 .className(student.getClassName())
                 .guardianName(student.getGuardianName())
@@ -742,6 +742,30 @@ public class StudentServiceImpl implements StudentService {
                 .modifiedBy(student.getModifiedBy())
                 .academicDetails(student.getAcademicDetails())
                 .build();
+    }
+
+    private void enrichSchoolContacts(List<StudentListResponseDto> students) {
+        List<Integer> schoolIds = students.stream()
+                .map(student -> student.getSchoolId() != null ? student.getSchoolId() : student.getSchId())
+                .filter(id -> id != null)
+                .distinct()
+                .toList();
+        if (schoolIds.isEmpty()) {
+            return;
+        }
+
+        Map<Integer, SchoolMaster> schoolsById = schoolRepository.findAllById(schoolIds).stream()
+                .collect(Collectors.toMap(SchoolMaster::getSchId, Function.identity()));
+        for (StudentListResponseDto student : students) {
+            Integer schoolId = student.getSchoolId() != null ? student.getSchoolId() : student.getSchId();
+            SchoolMaster school = schoolId == null ? null : schoolsById.get(schoolId);
+            if (school != null) {
+                student.setHeadmasterName(school.getHeadmasterName());
+                student.setHeadmasterPhone(school.getHeadmasterPhone());
+                student.setMargadarsiTeacherName(school.getMargadarsiTeacherName());
+                student.setMargadarsiTeacherPhone(school.getMargadarsiTeacherPhone());
+            }
+        }
     }
 
     private void enrichAnnualResults(List<StudentListResponseDto> students) {
@@ -806,7 +830,7 @@ public class StudentServiceImpl implements StudentService {
                 academicYearId,
                 schoolId,
                 classId,
-                resolveText(academicRequest.getRollNumber(), existingAcademic != null ? existingAcademic.getRollNumber() : null),
+                resolveText(academicRequest.getAdmissionNo(), existingAcademic != null ? existingAcademic.getAdmissionNo() : null),
                 resolveText(academicRequest.getAdmissionType(), existingAcademic != null ? existingAcademic.getAdmissionType() : null),
                 resolveText(academicRequest.getStatus(), existingAcademic != null ? existingAcademic.getStatus() : null),
                 resolveText(academicRequest.getRemarks(), existingAcademic != null ? existingAcademic.getRemarks() : null),
@@ -826,7 +850,7 @@ public class StudentServiceImpl implements StudentService {
                 .schoolId(schoolId != null ? schoolId : (existingAcademic != null ? existingAcademic.getSchoolId() : null))
                 .classId(classId != null ? classId : (existingAcademic != null ? existingAcademic.getClassId() : null))
                 .academicYearId(academicYearId != null ? academicYearId : (existingAcademic != null ? existingAcademic.getAcademicYearId() : null))
-                .rollNumber(academic != null && academic.getRollNumber() != null ? academic.getRollNumber() : null)
+                .admissionNo(academic != null ? academic.getAdmissionNo() : null)
                 .admissionType(resolveAdmissionTypeCode(academic != null ? academic.getAdmissionType() : null))
                 .status(resolveAcademicStatusCode(academic != null ? academic.getStatus() : null))
                 .remarks(academic != null && academic.getRemarks() != null ? academic.getRemarks() : null)
@@ -978,8 +1002,7 @@ public class StudentServiceImpl implements StudentService {
 
         guardianRepository.createOrUpdateGuardian(
                 requestDto.getGuardianId(),
-                requestDto.getGuardian().getFirstName(),
-                requestDto.getGuardian().getLastName(),
+                requestDto.getGuardian().getFullName(),
                 requestDto.getGuardian().getPhoneNumber(),
                 requestDto.getGuardian().getRelationshipId(),
                 requestDto.getGuardian().getOcc(),
@@ -990,9 +1013,8 @@ public class StudentServiceImpl implements StudentService {
             return requestDto.getGuardianId();
         }
 
-        return guardianRepository.findTopByFirstNameAndLastNameAndPhoneNumberOrderByGuardianIdDesc(
-                        requestDto.getGuardian().getFirstName(),
-                        requestDto.getGuardian().getLastName(),
+        return guardianRepository.findTopByFullNameAndPhoneNumberOrderByGuardianIdDesc(
+                        requestDto.getGuardian().getFullName(),
                         requestDto.getGuardian().getPhoneNumber()
                 )
                 .map(Guardian::getGuardianId)
@@ -1013,8 +1035,7 @@ public class StudentServiceImpl implements StudentService {
             return false;
         }
         StudentRequestDto.GuardianRequestDto guardian = requestDto.getGuardian();
-        return hasText(guardian.getFirstName())
-                || hasText(guardian.getLastName())
+        return hasText(guardian.getFullName())
                 || hasText(guardian.getPhoneNumber())
                 || guardian.getRelationshipId() != null
                 || hasText(guardian.getOcc())
@@ -1103,8 +1124,7 @@ public class StudentServiceImpl implements StudentService {
         if (guardian == null) {
             return null;
         }
-        return (guardian.getFirstName() != null ? guardian.getFirstName() : "")
-                + (guardian.getLastName() != null && !guardian.getLastName().isBlank() ? " " + guardian.getLastName() : "");
+        return guardian.getFullName();
     }
 
     private String resolveRelationshipName(Integer relationshipId) {
