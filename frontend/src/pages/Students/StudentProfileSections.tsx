@@ -441,7 +441,7 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
               />
               <Select
                 fieldKey="caste"
-                label="Caste*"
+                label="Caste"
                 value={form.caste}
                 onChange={(v) => set('caste', v)}
                 onBlur={() => touch?.('caste')}
@@ -772,13 +772,13 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
             title="Guardian"
             step="guardian"
             icon={<GuardianInfoIcon />}
-            description="The person we contact about the student."
+            description="The person we contact about the student. If you don’t know the guardian’s name, enter ‘Unknown’. Leave other unknown details blank."
             subsection
           >
             <div className="ui-formGrid">
               <Field
                 fieldKey="guardian_full_name"
-                label="Guardian Full Name*"
+                label="Guardian Full Name"
                 value={form.guardian_full_name}
                 onChange={(v) => set('guardian_full_name', v)}
                 onBlur={() => touch?.('guardian_full_name')}
@@ -790,7 +790,7 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
               />
               <Select
                 fieldKey="relation"
-                label="Relation*"
+                label="Relation"
                 value={form.relation}
                 onChange={(v) => set('relation', v)}
                 onBlur={() => touch?.('relation')}
@@ -806,7 +806,7 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
               />
               <Field
                 fieldKey="phone"
-                label="Phone Number*"
+                label="Phone Number"
                 value={form.phone}
                 onChange={(v) => set('phone', v)}
                 onBlur={() => touch?.('phone')}
@@ -818,7 +818,7 @@ export default function StudentProfileSections(props: StudentProfileSectionsProp
               />
               <Field
                 fieldKey="occ"
-                label="Occupation*"
+                label="Occupation"
                 value={guardianOccupationDisplay}
                 onChange={(v) => set('occ', v)}
                 readOnly={readOnly || guardianMode !== null}

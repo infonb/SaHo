@@ -24,27 +24,31 @@ public class GuardianController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public GuardianDto createGuardian(@RequestBody GuardianDto dto) {
+        String fullName = normalizeGuardianName(dto.getFullName());
+        String phoneNumber = normalizeOptionalPhone(dto.getPhoneNumber());
         guardianRepository.createOrUpdateGuardian(
                 null,
-                dto.getFullName(),
-                dto.getPhoneNumber(),
+                fullName,
+                phoneNumber,
                 dto.getRelationshipId(),
                 dto.getOcc(),
                 dto.getAddr()
         );
         Guardian guardian = guardianRepository.findTopByFullNameAndPhoneNumberOrderByGuardianIdDesc(
-                dto.getFullName(),
-                dto.getPhoneNumber()
+                fullName,
+                phoneNumber
         ).orElseThrow(() -> new IllegalStateException("Guardian not found after create"));
         return toDto(guardian);
     }
 
     @PutMapping("/{guardianId}")
     public GuardianDto updateGuardian(@PathVariable Integer guardianId, @RequestBody GuardianDto dto) {
+        String fullName = normalizeGuardianName(dto.getFullName());
+        String phoneNumber = normalizeOptionalPhone(dto.getPhoneNumber());
         guardianRepository.createOrUpdateGuardian(
                 guardianId,
-                dto.getFullName(),
-                dto.getPhoneNumber(),
+                fullName,
+                phoneNumber,
                 dto.getRelationshipId(),
                 dto.getOcc(),
                 dto.getAddr()
@@ -52,9 +56,17 @@ public class GuardianController {
         return guardianRepository.findById(guardianId)
                 .map(this::toDto)
                 .orElseGet(() -> guardianRepository.findTopByFullNameAndPhoneNumberOrderByGuardianIdDesc(
-                        dto.getFullName(),
-                        dto.getPhoneNumber()
+                        fullName,
+                        phoneNumber
                 ).map(this::toDto).orElseThrow(() -> new IllegalStateException("Guardian not found after update")));
+    }
+
+    private String normalizeGuardianName(String fullName) {
+        return fullName == null || fullName.isBlank() ? "Unknown" : fullName.trim();
+    }
+
+    private String normalizeOptionalPhone(String phoneNumber) {
+        return phoneNumber == null || phoneNumber.isBlank() ? null : phoneNumber.trim();
     }
 
     @GetMapping("/{guardianId}")

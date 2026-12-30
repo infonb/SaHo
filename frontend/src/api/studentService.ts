@@ -17,9 +17,9 @@ const logApiFailure = (name: string, error: unknown) => {
 };
 
 export interface StudentRequestGuardianDto {
-  fullName: string;
-  phoneNumber: string;
-  relationshipId: number;
+  fullName?: string | null;
+  phoneNumber?: string | null;
+  relationshipId?: number | null;
   occ?: string | null;
   addr?: string | null;
   isDeleted?: boolean;
@@ -37,9 +37,9 @@ export interface StudentFamilyRequestPayload {
 
 export interface GuardianRequestPayload {
   guardianId?: number | null;
-  fullName: string;
-  phoneNumber: string;
-  relationshipId: number;
+  fullName?: string | null;
+  phoneNumber?: string | null;
+  relationshipId?: number | null;
   occ?: string | null;
   addr?: string | null;
 }
@@ -67,7 +67,7 @@ export interface StudentRequestPayload {
   dob: string;
   gender: string;
   aadhaarNumber: string;
-  casteId: number;
+  casteId?: number | null;
   academicYearId?: number | null;
   religion?: string | null;
   bloodGroup?: string | null;

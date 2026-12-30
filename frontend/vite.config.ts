@@ -21,7 +21,6 @@ export default defineConfig({
   //       target: "http://192.168.2.24:8082",
   //       changeOrigin: true,
   //     },
-  //   },
   // },
 
 

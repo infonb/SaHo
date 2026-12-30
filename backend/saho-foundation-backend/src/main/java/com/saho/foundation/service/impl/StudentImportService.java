@@ -346,8 +346,8 @@ public class StudentImportService {
                 "=AND(ISNUMBER(D6),D6<=TODAY(),D6>=DATE(1900,1,1))",
                 "Invalid Date of Birth", "Enter a valid Excel date in DD-MM-YYYY format. Future dates are not allowed.", false);
         addCustomValidation(sheet, 11,
-                "=AND(LEN(L6)=10,SUMPRODUCT(--ISNUMBER(FIND(MID(L6,ROW($1:$10),1),\"0123456789\")))=10)",
-                "Invalid Guardian Phone", "Guardian phone must contain exactly 10 digits.", false);
+                "=OR(L6=\"\",AND(LEN(L6)=10,SUMPRODUCT(--ISNUMBER(FIND(MID(L6,ROW($1:$10),1),\"0123456789\")))=10))",
+                "Invalid Guardian Phone", "If provided, guardian phone must contain exactly 10 digits.", false);
     }
 
     private String createLookupName(Workbook workbook, Sheet lookups, String rangeName, List<String> values) {
@@ -496,7 +496,6 @@ public class StudentImportService {
         if (row.getStateId() != null && row.getAcademicYearId() == null) errors.add("Academic Year selection is missing from template");
         if (row.getClassName().isEmpty()) errors.add("Class is required");
         if (row.getGuardianFullName().isEmpty()) errors.add("Guardian Full Name is required");
-        if (row.getGuardianPhone().isEmpty()) errors.add("Guardian Phone is required");
         if (row.getRelationship().isEmpty()) errors.add("Relationship is required");
     }
 
@@ -873,7 +872,9 @@ public class StudentImportService {
                 dto.setMotherStatus(row.getMotherStatus().isEmpty() ? null : resolveParentStatusValue(row.getMotherStatus()));
 
                 // Guardian: check if already resolved for this phone (reuse existing)
-                String guardianPhone = row.getGuardianPhone();
+                String guardianPhone = row.getGuardianPhone() == null || row.getGuardianPhone().isBlank()
+                        ? null
+                        : row.getGuardianPhone().trim();
                 Integer existingGuardianId = guardianIdCache.get(guardianPhone);
                 if (existingGuardianId == null) {
                     Guardian existingGuardian = guardianRepository.findByPhoneNumber(guardianPhone).orElse(null);

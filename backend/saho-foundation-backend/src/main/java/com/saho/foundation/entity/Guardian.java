@@ -21,10 +21,10 @@ public class Guardian {
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
-    @Column(name = "phone_number", nullable = false, length = 15)
+    @Column(name = "phone_number", length = 15)
     private String phoneNumber;
 
-    @Column(name = "relationship_id", nullable = false)
+    @Column(name = "relationship_id")
     private Integer relationshipId;
 
     @Column(name = "occ", length = 100)
