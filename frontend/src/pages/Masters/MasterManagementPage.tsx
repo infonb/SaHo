@@ -140,7 +140,7 @@ function LocationCascade({
 
   return (
     <div className="ui-formSection isSub ui-fullRow">
-      <p className="ui-label">{cleanLabel(fieldLabel)}</p>
+      <p className="master-form-section-title">{cleanLabel(fieldLabel)}</p>
       <div className="ui-formGrid">
         {select('state', 'State', states, stateId, (v) => {
           setStateId(v);
@@ -723,7 +723,7 @@ export default function MasterManagementPage() {
                 return (
                   <Fragment key={f.key}>
                     {f.section && config.fields[index - 1]?.section !== f.section ? (
-                      <h3 className="ui-fullRow">{f.section}</h3>
+                      <h3 className="ui-fullRow master-form-section-title">{f.section}</h3>
                     ) : null}
                     <FieldInput
                       field={f}
