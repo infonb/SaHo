@@ -124,17 +124,6 @@ const locationRequiredFields: (keyof StudentFormState)[] = [
 ];
 
 const guardianRequiredFields: (keyof StudentFormState)[] = [
-  'father_first',
-  'father_last',
-  'father_status',
-  'mother_first',
-  'mother_last',
-  'mother_status',
-  'guardian_full_name',
-  'relation',
-  'occ',
-  'phone',
-  'addr',
 ];
 
 const requiredFieldLabels: Partial<Record<keyof StudentFormState, string>> = {
@@ -143,7 +132,6 @@ const requiredFieldLabels: Partial<Record<keyof StudentFormState, string>> = {
   dob: 'Date of Birth',
   gender: 'Gender',
   religion: 'Religion',
-  caste: 'Caste',
   academic_year_id: 'Academic Year',
   course_id: 'Course Name',
   class_id: 'Class',
@@ -1156,7 +1144,7 @@ export default function StudentFormPage({
         dob: form.dob,
         gender: form.gender,
         aadhaarNumber: form.aadhaar_number,
-        casteId: Number(form.caste),
+        casteId: form.caste ? Number(form.caste) : null,
         academicYearId: Number(form.academic_year_id),
         religion: form.religion || null,
         bloodGroup: form.blood_group || null,
@@ -1176,9 +1164,9 @@ export default function StudentFormPage({
         motherOccupation: form.mother_occupation || null,
         motherStatus: form.mother_status || null,
         guardian: {
-          fullName: guardianFullName,
-          phoneNumber: form.phone,
-          relationshipId: Number(form.relation),
+          fullName: guardianFullName || null,
+          phoneNumber: form.phone || null,
+          relationshipId: form.relation ? Number(form.relation) : null,
           occ: guardianOccupation || null,
           addr: form.addr || null,
         },

@@ -1000,10 +1000,14 @@ public class StudentServiceImpl implements StudentService {
             throw new ResourceNotFoundException("Guardian information is required");
         }
 
+        String guardianName = requestDto.getGuardian().getFullName();
+        guardianName = guardianName == null || guardianName.isBlank() ? "Unknown" : guardianName.trim();
+        String guardianPhone = requestDto.getGuardian().getPhoneNumber();
+        guardianPhone = guardianPhone == null || guardianPhone.isBlank() ? null : guardianPhone.trim();
         guardianRepository.createOrUpdateGuardian(
                 requestDto.getGuardianId(),
-                requestDto.getGuardian().getFullName(),
-                requestDto.getGuardian().getPhoneNumber(),
+                guardianName,
+                guardianPhone,
                 requestDto.getGuardian().getRelationshipId(),
                 requestDto.getGuardian().getOcc(),
                 requestDto.getGuardian().getAddr()
@@ -1014,8 +1018,8 @@ public class StudentServiceImpl implements StudentService {
         }
 
         return guardianRepository.findTopByFullNameAndPhoneNumberOrderByGuardianIdDesc(
-                        requestDto.getGuardian().getFullName(),
-                        requestDto.getGuardian().getPhoneNumber()
+                        guardianName,
+                        guardianPhone
                 )
                 .map(Guardian::getGuardianId)
                 .orElseThrow(() -> new ResourceNotFoundException("Guardian not found after procedure call"));
